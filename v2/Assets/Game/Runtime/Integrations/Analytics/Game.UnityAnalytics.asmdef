@@ -1,0 +1,21 @@
+{
+  "name": "Game.UnityAnalytics",
+  "rootNamespace": "SnakeApple.Integrations",
+  "references": [
+    "Game.Infrastructure",
+    "Game.Presentation",
+    "Unity.Services.Analytics",
+    "Unity.Services.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": ["SNAKE_ANALYTICS"],
+  "versionDefines": [
+    { "name": "com.unity.services.analytics", "expression": "6.1.0", "define": "SNAKE_ANALYTICS" }
+  ],
+  "noEngineReferences": false
+}

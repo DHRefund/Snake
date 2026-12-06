@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8198d1d429bf422998ed3a0aaa75bb4c, type: 3}
+  m_Name: AutumnBlockSkin
+  m_EditorClassIdentifier: Game.Presentation::SnakeApple.Presentation.Blocks.AutotileBlockSkin
+  masks:
+  - variants:
+    - {fileID: 21300000, guid: a51a810f7d5a4496889cd64c990c20b1, type: 3}
+    - {fileID: 21300000, guid: dd4d0d14106a4ef9935fe8b650f4abf9, type: 3}
+    - {fileID: 21300000, guid: efb3c0dfb828413cb7d2c8ecfd4138c0, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: 69fae9841d5b4bf3a1b4470f7bd33926, type: 3}
+    - {fileID: 21300000, guid: d7dcc2444cf64d50b1071ee116c85125, type: 3}
+    - {fileID: 21300000, guid: e4821ae238aa4dc7b54ee1fcb4157582, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: d8eb853c805241c18898efcc70f163e6, type: 3}
+    - {fileID: 21300000, guid: c9e31f2107674237a0ac10cde9890e44, type: 3}
+    - {fileID: 21300000, guid: 0958133bd780496aa8eb529d5185d39e, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: e40fe839e286400b91445c1bc4028fa8, type: 3}
+    - {fileID: 21300000, guid: 944802decb4b42e1b5a7ad98d9854949, type: 3}
+    - {fileID: 21300000, guid: 92b2ac67ee3e41aeacac00a352b2dba6, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: 1e3454dc762642e2902845d65523ecd6, type: 3}
+    - {fileID: 21300000, guid: fd5c51e44cd44d5194cbf3d77808826a, type: 3}
+    - {fileID: 21300000, guid: 9ddf10bcecd24933b5b56d04e0946b53, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: 464bc2f64f0b4cafb79f6682a664bad5, type: 3}
+    - {fileID: 21300000, guid: 10e93a3cc2d24575b1b8aee096e55698, type: 3}
+    - {fileID: 21300000, guid: d7a6f6b595e44f619a3de288698e0ea1, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: 24f163dd306344919a1c72f7745da4d2, type: 3}
+    - {fileID: 21300000, guid: 855f8e1abf244d78871ee2507c051f67, type: 3}
+    - {fileID: 21300000, guid: 133da6d993a04f61b248cc79fb72e209, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: 7644df440b9643e2a808ae7066e4fea9, type: 3}
+    - {fileID: 21300000, guid: e71ebfa5601c48b9af031e6045b6ed5a, type: 3}
+    - {fileID: 21300000, guid: 61c80dc23ff14a39bbf0b258ba15e281, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: 0de7d6e62cc54e3e948afbcbe2964b8e, type: 3}
+    - {fileID: 21300000, guid: 965a82400bdd4fdb9b4cfd1154cd03d0, type: 3}
+    - {fileID: 21300000, guid: 7354d1a15c6941c08125a28bf0f59ab6, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: 6f54307f8a8d4119a2b0f45b96e401a1, type: 3}
+    - {fileID: 21300000, guid: 1db6d371d6db4990943dac59286b3f17, type: 3}
+    - {fileID: 21300000, guid: 633fe932f82a4e0ead22bf99a5a16c6e, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: c5f1931b4fa442e5a38f8bb31ab9f51f, type: 3}
+    - {fileID: 21300000, guid: e106b0ec100841d3b014244716c73fbb, type: 3}
+    - {fileID: 21300000, guid: 1410f09d149c4171b665efb1a97cd4ac, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: 6f46ec1d498f4f2697d3ce70ebebd7d3, type: 3}
+    - {fileID: 21300000, guid: 81d4fd74306d481881b8635488d05464, type: 3}
+    - {fileID: 21300000, guid: b981d87dddaf46bb8f6506226d2ad2d9, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: aa61934fc9e34acf9068b2a30781517e, type: 3}
+    - {fileID: 21300000, guid: 8f7fbd95f09b485c946ce5afee9041a7, type: 3}
+    - {fileID: 21300000, guid: 21e21c7ded214d6cb9912bef6e7f417d, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: 9f9b03a6cdd344f18204d62f158c5a29, type: 3}
+    - {fileID: 21300000, guid: 51a39e017f1746cea6d0d169184711ee, type: 3}
+    - {fileID: 21300000, guid: e0dbf914dfea48e1a3eb2f69725eafe9, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: 6ebe2c347c0f48a489779f4cfaa8b38b, type: 3}
+    - {fileID: 21300000, guid: bec10e70d4f84e529331371e91b4d6e9, type: 3}
+    - {fileID: 21300000, guid: 12e38673044849c8b3558ba71cf1a279, type: 3}
+  - variants:
+    - {fileID: 21300000, guid: f5c61f0b44cf4d78a8ec4cc80f092c90, type: 3}
+    - {fileID: 21300000, guid: 64dd6151c5d54542af77680602005ea7, type: 3}
+    - {fileID: 21300000, guid: 6fca6bbccf7d4c7fac2a784be18ba8e9, type: 3}

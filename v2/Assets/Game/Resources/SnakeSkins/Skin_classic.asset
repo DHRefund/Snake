@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51bd1408b0df40d7ad9cddc0d5784f26, type: 3}
+  m_Name: Skin_classic
+  m_EditorClassIdentifier: Game.Presentation::SnakeApple.Presentation.Snake.SnakeSpriteSkin
+  head: {fileID: 21300000, guid: 90485afb33544e028ec36f43d7c9d539, type: 3}
+  headWidthInCells: 1
+  headHeightInCells: 1
+  bodyPhases:
+  - {fileID: 21300000, guid: 6416d93140c240e5ac325618294c440b, type: 3}
+  - {fileID: 21300000, guid: a17c7fb180204cb0815ad7f7cc0e4e92, type: 3}
+  - {fileID: 21300000, guid: cfde9068592f401bace2eca2fde5a146, type: 3}
+  - {fileID: 21300000, guid: 1e85506e097544e39eb3cdd766f12c17, type: 3}
+  - {fileID: 21300000, guid: 1b48fd87400d45cfad049c2d1b257aab, type: 3}
+  - {fileID: 21300000, guid: 57d463df0fb24198ae93575ea9d3324a, type: 3}
+  - {fileID: 21300000, guid: 70f1685cd969475088a247dc8de85e33, type: 3}
+  - {fileID: 21300000, guid: 62803d9046074f9aaf3d4a5ac0212ef4, type: 3}
+  cornerPhases:
+  - {fileID: 21300000, guid: ad0983c06f514daa9bfc6f7000f6479b, type: 3}
+  - {fileID: 21300000, guid: 0f542845f7f045738268ddc9ea3798cf, type: 3}
+  - {fileID: 21300000, guid: 9c4efc33c5e143f7a8d67bb2220ca4b7, type: 3}
+  - {fileID: 21300000, guid: 03f2043f51ed4826bd9b1b7e9f053b2a, type: 3}
+  - {fileID: 21300000, guid: 777e09acc53d4079a9c8276f77bfb51a, type: 3}
+  - {fileID: 21300000, guid: ee5f82184b9a46aaa98646db2ca3bc3d, type: 3}
+  - {fileID: 21300000, guid: e1b58c4a7eae4b5d9fc9f379f015778d, type: 3}
+  - {fileID: 21300000, guid: 41413b50ffdd4baea83f55a562153dbd, type: 3}
+  cornerOutsidePhases:
+  - {fileID: 21300000, guid: 0badf214a6a542cab01f1ed6c9791a1b, type: 3}
+  - {fileID: 21300000, guid: 4494f483ae3f484697ef76c9d64afc4c, type: 3}
+  - {fileID: 21300000, guid: 3228658a62b34067bba5306426894852, type: 3}
+  - {fileID: 21300000, guid: 1121cc84f49c45b0aaed8439e756aebf, type: 3}
+  - {fileID: 21300000, guid: 17153e880ae54f999c93cdd4df831742, type: 3}
+  - {fileID: 21300000, guid: 2d3a3f6e465c4b02bb5dbd6d4e02011a, type: 3}
+  - {fileID: 21300000, guid: 166ff303baee407cb1ba8daff24e2e5a, type: 3}
+  - {fileID: 21300000, guid: f790c3d980fc46b2b617f29d5774b8d8, type: 3}
+  tailPhases:
+  - {fileID: 21300000, guid: 1a186c9afa72472fbfe1bdaf1707424a, type: 3}
+  - {fileID: 21300000, guid: 2662597657394199b4e2c4e9ef9a1cfe, type: 3}
+  - {fileID: 21300000, guid: 0a3a1c4139c247fa95722bdb0c11e3c5, type: 3}
+  - {fileID: 21300000, guid: 461f59a4afa34b0087cc2c2f1b9c096d, type: 3}
+  - {fileID: 21300000, guid: 6f7df85236cf4891836c2a034ec7b860, type: 3}
+  - {fileID: 21300000, guid: 8acaa8a0d6cf48fa9b6dd95f24c58854, type: 3}
+  - {fileID: 21300000, guid: 4d23c7297caf42fe9caef672e2407ceb, type: 3}
+  - {fileID: 21300000, guid: 9297663bb4eb4313b55fc65115af4cdd, type: 3}
+  bodyAltPhases:
+  - {fileID: 21300000, guid: 45cd8dd0e2734c54a7c9c2969541dfe2, type: 3}
+  - {fileID: 21300000, guid: f0bca501174344959f0fcb498f15aa96, type: 3}
+  - {fileID: 21300000, guid: 825577c5448247fba75b885b52d98cc8, type: 3}
+  - {fileID: 21300000, guid: ebf02230a88f47e8af1e4e07cb5aff6b, type: 3}
+  - {fileID: 21300000, guid: 17952080315d4806a0f32425d87a593a, type: 3}
+  - {fileID: 21300000, guid: ee2e450229f1458ab26fca09168d05ac, type: 3}
+  - {fileID: 21300000, guid: 0c48ddbd67ed4e13aa8721ad5a36508f, type: 3}
+  - {fileID: 21300000, guid: 7e392b476b5a4fa0818e4854d7cdc514, type: 3}
+  cornerAltPhases:
+  - {fileID: 21300000, guid: e02b3ee08f5441d1ac2c5d4951d776aa, type: 3}
+  - {fileID: 21300000, guid: 30a546aae56a4cba9d59731520ec88cc, type: 3}
+  - {fileID: 21300000, guid: a224485ba58e42a5a9858544b38beb9a, type: 3}
+  - {fileID: 21300000, guid: fc7a9c90b7b74980a94a252daab07029, type: 3}
+  - {fileID: 21300000, guid: 684382ae29ec4ae1a438817be44aa15c, type: 3}
+  - {fileID: 21300000, guid: 63bb300b4d164fa887622f958d9ee45f, type: 3}
+  - {fileID: 21300000, guid: c6669ee7aaab4575b81235822f5a5c30, type: 3}
+  - {fileID: 21300000, guid: 0fe4726b31644e03973ba1c53f8ccfb1, type: 3}
+  cornerOutsideAltPhases:
+  - {fileID: 21300000, guid: ac3887a40a764da5852e2f5af08414df, type: 3}
+  - {fileID: 21300000, guid: 2c26487eda95497c84c46d6130c7f863, type: 3}
+  - {fileID: 21300000, guid: da4b2f1f984a4767baf0b531707f4126, type: 3}
+  - {fileID: 21300000, guid: 39a0538e45f945eb8e3f46f9bff7d16f, type: 3}
+  - {fileID: 21300000, guid: e251d59ad80f4bea8cf4b5493d50df89, type: 3}
+  - {fileID: 21300000, guid: 92009605a20745d89771f5408d2eb150, type: 3}
+  - {fileID: 21300000, guid: 88642a07be2f40cf9f308212f71e5ed6, type: 3}
+  - {fileID: 21300000, guid: 67559ed575ef4431a4e5bfd0c4816204, type: 3}
+  tailAltPhases:
+  - {fileID: 21300000, guid: cb235ef132a2470b988affe651e8e54d, type: 3}
+  - {fileID: 21300000, guid: 792f6418ce584755806a936d1733caa5, type: 3}
+  - {fileID: 21300000, guid: 3b2cd30f7bad487d86f3830a54dd02e6, type: 3}
+  - {fileID: 21300000, guid: 57dc9c1881fa4ab29ed9efac445589a9, type: 3}
+  - {fileID: 21300000, guid: 2086cce9d32d497c951f9b6fced0305d, type: 3}
+  - {fileID: 21300000, guid: 732a67f3317c4393862e4a3f1aa54430, type: 3}
+  - {fileID: 21300000, guid: ee260fca467142a3b082a3cee5c33ea1, type: 3}
+  - {fileID: 21300000, guid: dfe8cbb1c6664002a45c2cc89ad65dd3, type: 3}
+  useSpineHead: 1
+  spineSkinName: skin_default
+  skeletonDataAsset: {fileID: 0}
+  neck: {fileID: 21300000, guid: dcb0367f481f4131b35bbb1cc16f6dce, type: 3}
+  trailEffect: 

@@ -1,13 +1,16 @@
 {
   "dependencies": {
     "com.unity.ide.visualstudio": "2.0.22",
+    "com.unity.purchasing": "5.6.2",
+    "com.unity.services.analytics": "6.3.0",
     "com.unity.test-framework": "1.4.6",
     "com.unity.ugui": "2.0.0",
     "com.unity.modules.animation": "1.0.0",
     "com.unity.modules.audio": "1.0.0",
     "com.unity.modules.physics": "1.0.0",
     "com.unity.modules.physics2d": "1.0.0",
-    "com.google.ads.mobile": "11.5.0"
+    "com.google.ads.mobile": "11.5.0",
+    "com.horrortools.maclessbuilder": "https://github.com/ImHorROr/MacLessBuilder.git#v0.1.0"
   },
   "scopedRegistries": [
     {

@@ -9,7 +9,8 @@ Nguồn dữ liệu:
 ## 1. Tổng quan
 
 - V1 có 12 skin (id 0–11), mở khóa bằng số lần xem quảng cáo (`adRequire`).
-- V2 có 12 slot, mở khóa bằng coin. Thứ tự là index lưu trong save: chỉ thêm vào cuối, không đổi thứ tự.
+- V2 có 12 slot, mở khóa bằng coin. Save lưu **id** skin (không lưu index) nên thứ tự shop đổi thoải mái,
+  nhưng không bao giờ đổi tên id đã phát hành. Cài mới dùng `classic` (đứng đầu shop).
 - Mỗi skin V2 là một `SnakeSpriteSkin`: sprite thân dùng 8 phase cho body, corner và tail, còn đầu là Spine
   (`useSpineHead = true`, `spineSkinName`) trừ skin classic.
 
@@ -87,5 +88,7 @@ Catalog chỉ còn 10 skin V1 bên dưới, không còn cat và classic.
 | 8 | sorcerer | 600 | `#2466A8` → `#1A8A8A`, `#D43750` → `#E08A1E` | `#4A94E6` → `#3FC0B8`, `#B02C45` → `#B86E10` |
 | 9 | thunder | 700 | `#4C545C` → `#2B3A67`, `#D43750` → `#F0B72A` | `#687078` → `#46598F`, `#B02C45` → `#C48A12` |
 
-Slot trong save là index trong catalog. Vì cat và classic bị bỏ nên index cũ đã đổi: reset
-`profile.cosmetics.selectedSkin` và danh sách skin đã mở khi test.
+Save phiên bản 1 lưu index (`profile.cosmetics.selectedSkin`, `profile.cosmetics.skin.<index>.unlocked`) theo thứ tự
+nemo, dog, bird, frog, tiger, bear, unicorn, dragon, sorcerer, thunder, classic, cat. `LocalProfileStore` tự chuyển
+save đó sang id một lần (giữ skin đang dùng, skin đã mua, và Clownfish vì trước đây nó miễn phí ở index 0).
+Reset khi test: menu *Snake Apple V2 > Debug > Reset Snake Skin Save*.

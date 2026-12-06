@@ -18,7 +18,9 @@ namespace SnakeApple.Presentation.Snake
         [SerializeField] private string currentSkinName = "skin_cat";
 
         [Header("Animation Names")]
-        [SerializeField] private string idleAnim = "idle_2";
+        [SerializeField] private string idleAnim = "idle_1";      // resting pose (still)
+        [SerializeField] private string blinkAnim = "idle_2";     // one blink, played at random intervals
+        [SerializeField] private string startAnim = "start";
         [SerializeField] private string openMouthAnim = "open_mouth";
         [SerializeField] private string eatAnim = "eating";
         [SerializeField] private string hitWallAnim = "hit_wall";
@@ -34,6 +36,23 @@ namespace SnakeApple.Presentation.Snake
         public SkeletonGraphic SkeletonGraphic => skeletonGraphic;
 
         private static SkeletonDataAsset cachedSkeletonData;
+
+        // The head mesh spans y = 2.17 .. 489.17 rig units above the rig origin (487 units tall), x about 480 units.
+        private const float RigBottom = 2.17f;
+        private const float RigHeight = 487f;
+        private const float RigWidth = 480f;
+
+        // Places a head rect inside its segment so the head is exactly one segment tall with its bottom on the
+        // segment's lower edge, lined up with the body's outline. size: the head segment's size; cellWidth: one
+        // board cell (the head is nudged back 0.0652 cells to meet the neck).
+        public static void PlaceInSegment(RectTransform spineRect, Vector2 size, float cellWidth)
+        {
+            var scaleY = size.y / RigHeight;
+            spineRect.anchorMin = spineRect.anchorMax = spineRect.pivot = new Vector2(0.5f, 0.5f);
+            spineRect.localPosition = new Vector3(-cellWidth * 0.0652f, -size.y * 0.5f - RigBottom * scaleY, 0f);
+            spineRect.sizeDelta = size;
+            spineRect.localScale = new Vector3(size.x / RigWidth, scaleY, 1f);
+        }
 
         public static SkeletonDataAsset GetOrCreateSkeletonData()
         {
@@ -73,7 +92,21 @@ namespace SnakeApple.Presentation.Snake
 
             if (jsonText != null && atlasText != null && mat1 != null)
             {
-                var materials = mat2 != null ? new[] { mat1, mat2 } : new[] { mat1 };
+                var materialList = new System.Collections.Generic.List<Material> { mat1 };
+                if (mat2 != null) materialList.Add(mat2);
+                // Page 3: art added in V2 (skin_frost_unicorn). Built from page 1's material so it shares the shader.
+                var tex3 = Resources.Load<Texture2D>("Spine/skeleton_3");
+                if (tex3 != null)
+                {
+                    var mat3 = Resources.Load<Material>("Spine/skeleton_skeleton_3");
+                    mat3 = mat3 != null ? mat3 : new Material(mat1);
+                    mat3.mainTexture = tex3;
+                    mat3.mainTexture.name = "skeleton_3";
+                    mat3.name = "skeleton_3";
+                    materialList.Add(mat3);
+                }
+
+                var materials = materialList.ToArray();
                 var atlasAsset = SpineAtlasAsset.CreateRuntimeInstance(atlasText, materials, true);
                 cachedSkeletonData = SkeletonDataAsset.CreateRuntimeInstance(jsonText, atlasAsset, true, 0.01f);
                 Debug.Log($"[SnakeSpineHead] Created runtime SkeletonDataAsset successfully (atlas pages: {materials.Length}).");
@@ -202,9 +235,78 @@ namespace SnakeApple.Presentation.Snake
             }
         }
 
+        // V1 kept the head still (idle_1) and blinked now and then. Blinks come at random 1.8 - 4.5 s gaps so
+        // the face never looks mechanical.
+        private float nextBlinkTime;
+        private bool wantsOpenMouth;  // last apple proximity; applied once a start/eat/hit animation has settled
+
         public void PlayIdle(bool loop = true)
         {
             PlayAnimation(idleAnim, loop);
+            ScheduleBlink();
+        }
+
+        // Level start / restart: the "start" pop-in, then a blink into the resting pose.
+        public void PlayStart()
+        {
+            EnsureInitialized();
+            if (animState == null || skeleton == null) return;
+            skeleton.SetSlotsToSetupPose();
+            PlayAnimation(startAnim, false);
+            ReturnToRest();
+        }
+
+        private void ReturnToRest()
+        {
+            AddAnimation(blinkAnim, false, 0f);
+            AddAnimation(idleAnim, true, 0f);
+            ScheduleBlink();
+        }
+
+        private void ScheduleBlink()
+        {
+            nextBlinkTime = Time.time + Random.Range(1.8f, 4.5f);
+        }
+
+        // Frost Unicorn: the sparkle cluster by the horn (in the otherwise unused crown slot) twinkles.
+        private const string TwinkleSkin = "skin_frost_unicorn";
+        private const string TwinkleSlot = "skin_mkt/basic/king";
+        private Slot twinkleSlot;
+        private Skeleton twinkleSkeleton;
+        private string twinkleSkinName;
+
+        private void Twinkle()
+        {
+            if (skeleton == null) return;
+            if (twinkleSkeleton != skeleton || twinkleSkinName != currentSkinName)
+            {
+                twinkleSkeleton = skeleton;
+                twinkleSkinName = currentSkinName;
+                twinkleSlot = currentSkinName == TwinkleSkin ? skeleton.FindSlot(TwinkleSlot) : null;
+            }
+
+            if (twinkleSlot == null) return;
+            var t = Time.unscaledTime;
+            twinkleSlot.A = 0.45f + 0.55f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(t * 2.6f), 1.6f);
+        }
+
+        private void Update()
+        {
+            if (!isInitialized || animState == null) return;
+            Twinkle();
+            var current = animState.GetCurrent(0);
+            if (current == null || current.Animation.Name != idleAnim || current.Next != null) return;
+            if (wantsOpenMouth)
+            {
+                skeleton.SetSlotsToSetupPose();
+                PlayAnimation(openMouthAnim, false);
+                return;
+            }
+
+            if (Time.time < nextBlinkTime) return;
+            PlayAnimation(blinkAnim, false);
+            AddAnimation(idleAnim, true, 0f);
+            ScheduleBlink();
         }
 
         public void PlayOpenMouth(bool loop = false)
@@ -215,28 +317,36 @@ namespace SnakeApple.Presentation.Snake
         public void UpdateAppleProximity(bool isAdjacent)
         {
             if (!isInitialized || animState == null) return;
+            wantsOpenMouth = isAdjacent;
 
             var currentName = animState.GetCurrent(0)?.Animation.Name;
             // Proximity controls the resting expression. Let eating, hit, and terminal animations finish.
-            if (currentName != idleAnim && currentName != openMouthAnim) return;
+            if (currentName != idleAnim && currentName != blinkAnim && currentName != openMouthAnim) return;
 
-            var nextName = isAdjacent ? openMouthAnim : idleAnim;
-            if (currentName == nextName) return;
-
-            skeleton.SetSlotsToSetupPose();
-            PlayAnimation(nextName, !isAdjacent);
+            if (isAdjacent)
+            {
+                if (currentName == openMouthAnim) return;
+                skeleton.SetSlotsToSetupPose();
+                PlayAnimation(openMouthAnim, false);
+            }
+            else
+            {
+                if (currentName != openMouthAnim) return;
+                skeleton.SetSlotsToSetupPose();
+                PlayIdle();
+            }
         }
 
         public void PlayEat()
         {
             PlayAnimation(eatAnim, false);
-            AddAnimation(idleAnim, true, 0f);
+            ReturnToRest();
         }
 
         public void PlayHitWall()
         {
             PlayAnimation(hitWallAnim, false);
-            AddAnimation(idleAnim, true, 0f);
+            ReturnToRest();
         }
 
         public void PlayDie()

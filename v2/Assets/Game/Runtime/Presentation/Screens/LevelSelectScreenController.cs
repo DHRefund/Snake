@@ -120,6 +120,13 @@ namespace SnakeApple.Presentation.Screens
         {
             button.interactable = true;
             button.GetComponentInChildren<Text>().text = unlocked ? label : label + "\nLOCKED";
+            var visual = button.GetComponent<TabVisual>();
+            if (visual != null)
+            {
+                visual.Apply(selected, unlocked);
+                return;
+            }
+
             // Tabs are sprites, so state is a tint: bright when selected, dimmed otherwise.
             var tint = selected ? Color.white
                 : unlocked ? new Color(0.62f, 0.62f, 0.62f, 1f) : new Color(0.38f, 0.4f, 0.42f, 1f);

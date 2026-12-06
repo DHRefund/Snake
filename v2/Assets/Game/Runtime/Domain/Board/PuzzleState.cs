@@ -108,6 +108,14 @@ namespace SnakeApple.Domain.Board
                                                      definition.DoorInitiallyClosed[index];
             }
 
+            // A door bar spans two cells: the cell next to the latch is closed (and opens) together with it.
+            for (var index = 0; index < definition.Doors.Count; index++)
+            {
+                var door = definition.Doors[index];
+                if (!TryGetDoorCompanion(definition, door, out var companion) || doorStates.ContainsKey(companion)) continue;
+                doorStates[companion] = doorStates[door];
+            }
+
             var platforms = new List<SlidePlatformState>();
             for (var index = 0; index + 1 < definition.SlideBarEndpoints.Count; index += 2)
             {
@@ -149,6 +157,22 @@ namespace SnakeApple.Domain.Board
         public bool IsDoorClosed(GridPos position)
         {
             return doorsClosed.TryGetValue(position, out var closed) && closed;
+        }
+
+        // The second cell covered by the bar of the door whose latch is in 'door' (see DoorLayout).
+        public bool TryGetDoorCompanion(GridPos door, out GridPos companion)
+        {
+            return TryGetDoorCompanion(Definition, door, out companion);
+        }
+
+        private static bool TryGetDoorCompanion(PuzzleLevelDefinition definition, GridPos door, out GridPos companion)
+        {
+            companion = default;
+            if (!definition.Size.Contains(door)) return false;
+            var original = definition.Cells[Index(definition.Size, door)];
+            if (!DoorLayout.TryGetExtension(original, out var direction)) return false;
+            companion = door + direction;
+            return definition.Size.Contains(companion);
         }
 
         public bool IsPlatformAt(GridPos position)

@@ -51,7 +51,37 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 2af6c0d568a24fb5ad022835976b0a73, type: 3}
   - {fileID: 21300000, guid: 4784da422a01451da5e37bc8ad3bd340, type: 3}
   - {fileID: 21300000, guid: 82130f8394444b148a25051b4f7360ae, type: 3}
+  bodyAltPhases:
+  - {fileID: 21300000, guid: 97f52ec40b8341fc8e897afde6d213fa, type: 3}
+  - {fileID: 21300000, guid: ed9e107b7e804cf5985f6abafd256257, type: 3}
+  - {fileID: 21300000, guid: d7b88508f04646cfb8f411ae1600cebb, type: 3}
+  - {fileID: 21300000, guid: c4f092b883e945e18e534fd2a14de037, type: 3}
+  - {fileID: 21300000, guid: 98679d37ea1b43319a90dfe809b244b6, type: 3}
+  - {fileID: 21300000, guid: e0dd4ce39ce740c29ac8a1b5663c8849, type: 3}
+  - {fileID: 21300000, guid: c3e050fb62b44b65aa770ddcbf14dc94, type: 3}
+  - {fileID: 21300000, guid: 9ca9a3527b8c4531b85bea9f32c59572, type: 3}
+  cornerAltPhases:
+  - {fileID: 21300000, guid: 1f8f247e4b98430192a2401c28791499, type: 3}
+  - {fileID: 21300000, guid: 53364fe1a7ef4fd6a61d079b91cf476a, type: 3}
+  - {fileID: 21300000, guid: 3cec70da291d43b8b3d113bbf231de73, type: 3}
+  - {fileID: 21300000, guid: cd65c8cfc97d4c398696ab9ed5c6955a, type: 3}
+  - {fileID: 21300000, guid: 9a0bff3e296c429b938b2687a20a62a6, type: 3}
+  - {fileID: 21300000, guid: adc794db858a4e34af2cc6c3c773a1aa, type: 3}
+  - {fileID: 21300000, guid: 95d5c937ac904a1c83ff7bf37053910e, type: 3}
+  - {fileID: 21300000, guid: fe5be6db6a5f42a3885622ee5abd9059, type: 3}
+  cornerOutsideAltPhases:
+  - {fileID: 21300000, guid: 6e126c429c764454a13b6c6fc21c0f6c, type: 3}
+  - {fileID: 21300000, guid: 96b5403f4b524e97a0b3058bca0f2649, type: 3}
+  - {fileID: 21300000, guid: 4cc098dcb72d4f33ac8ef17400b73abd, type: 3}
+  - {fileID: 21300000, guid: 12dc0035f7b84b4a8b0b45054e5836cf, type: 3}
+  - {fileID: 21300000, guid: 8eb1926ae8d84800b56dbb6f931877b7, type: 3}
+  - {fileID: 21300000, guid: a76a24e691404430b3d7af5b353eb608, type: 3}
+  - {fileID: 21300000, guid: 55039492cdf94a2f839e4a9280cf5f15, type: 3}
+  - {fileID: 21300000, guid: c3d8b90853324155b99ddafc9f911b53, type: 3}
+  tailAltPhases:
+  - {fileID: 21300000, guid: 50f661b8b37a44728f1ea173c5b44700, type: 3}
   useSpineHead: 1
   spineSkinName: skin_bear
   skeletonDataAsset: {fileID: 0}
   neck: {fileID: 21300000, guid: e35562913a034304937408eac5ee6d61, type: 3}
+  trailEffect: 

@@ -14,45 +14,150 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Presentation::SnakeApple.Presentation.Cosmetics.ThemeCatalog
   blockThemes:
   - id: ice
-    displayName: Frosty Ice
+    displayName: Glacier
     price: 0
-    skin: {fileID: 11400000, guid: b36bdf66bdb84bd7a21fb0b72d903a07, type: 2}
-    preview: {fileID: 21300000, guid: ffbd1cb047657e04eaae51b027c42a53, type: 3}
-  - id: desert
-    displayName: Sandstone
-    price: 200
-    skin: {fileID: 0}
-    preview: {fileID: 0}
+    skinResource: BlockSkins/IceBlockSkin
+    preview: {fileID: 21300000, guid: 93bfe50ca54806a4989a93bd6ba13065, type: 3}
+  - id: sandstone
+    displayName: Temple
+    price: 0
+    skinResource: BlockSkins/SandstoneBlockSkin
+    preview: {fileID: 21300000, guid: 20d5222d45a044d46b63d5154d13b9b4, type: 3}
   - id: forest
-    displayName: Mossy Wood
+    displayName: Grassland
     price: 300
-    skin: {fileID: 0}
-    preview: {fileID: 0}
+    skinResource: BlockSkins/ForestBlockSkin
+    preview: {fileID: 21300000, guid: f336d6deb0df5a4478f0029e47ead43d, type: 3}
   - id: lava
     displayName: Volcano
     price: 400
-    skin: {fileID: 0}
-    preview: {fileID: 0}
+    skinResource: BlockSkins/LavaBlockSkin
+    preview: {fileID: 21300000, guid: 35a95f2aac98a504a9d43b2f91b2ef6c, type: 3}
   - id: candy
     displayName: Candy Land
     price: 500
-    skin: {fileID: 0}
-    preview: {fileID: 0}
+    skinResource: BlockSkins/CandyBlockSkin
+    preview: {fileID: 21300000, guid: c1ce1dc232790eb4eb4f6ea96086ac3f, type: 3}
   - id: night
     displayName: Midnight
     price: 600
-    skin: {fileID: 0}
-    preview: {fileID: 0}
-  backgrounds:
-  - id: iceberg
-    displayName: Iceberg
-    price: 0
-    art: {fileID: 21300000, guid: ea4c5a15387f4596b70a201a3dc08ca6, type: 3}
+    skinResource: BlockSkins/NightBlockSkin
+    preview: {fileID: 21300000, guid: 90dcf70c87da733499d1d53e2bb47d60, type: 3}
+  - id: snow
+    displayName: Snowfield
+    price: 350
+    skinResource: BlockSkins/SnowBlockSkin
+    preview: {fileID: 21300000, guid: 937389292ec1e8e4f8ab33c31818c88d, type: 3}
   - id: desert
-    displayName: Desert Day
+    displayName: Golden Dunes
+    price: 350
+    skinResource: BlockSkins/DesertBlockSkin
+    preview: {fileID: 21300000, guid: b692f7db5b3fa754cade5103042aa4d5, type: 3}
+  - id: castle
+    displayName: Old Castle
+    price: 450
+    skinResource: BlockSkins/CastleBlockSkin
+    preview: {fileID: 21300000, guid: 2681838bfc64ab042b4122dd45827514, type: 3}
+  - id: wooden
+    displayName: Timber
+    price: 450
+    skinResource: BlockSkins/WoodenBlockSkin
+    preview: {fileID: 21300000, guid: da33bc04155283c45af0be6fcb5e16db, type: 3}
+  - id: sakura
+    displayName: Sakura
+    price: 550
+    skinResource: BlockSkins/SakuraBlockSkin
+    preview: {fileID: 21300000, guid: 0be0e8269ac0de94194fc43ccf17fd3f, type: 3}
+  - id: ocean
+    displayName: Deep Ocean
+    price: 650
+    skinResource: BlockSkins/OceanBlockSkin
+    preview: {fileID: 21300000, guid: cff70bbf0b3b2134a8832e359b181806, type: 3}
+  - id: autumn
+    displayName: Autumn
+    price: 500
+    skinResource: BlockSkins/AutumnBlockSkin
+    preview: {fileID: 21300000, guid: 25e45c89613f7464b9ad50e19403a322, type: 3}
+  - id: royal
+    displayName: Royal Palace
+    price: 800
+    skinResource: BlockSkins/RoyalBlockSkin
+    preview: {fileID: 21300000, guid: c733ab13ce4f80245b05b53ee9ed6831, type: 3}
+  - id: cyber
+    displayName: Cyber Neon
+    price: 900
+    skinResource: BlockSkins/CyberBlockSkin
+    preview: {fileID: 21300000, guid: c49e4b44e2575c94fbe666637a704350, type: 3}
+  backgrounds:
+  - id: ice
+    displayName: Frozen Arctic
+    price: 0
+    artResource: Backdrops/backdrop_ice
+    preview: {fileID: 21300000, guid: 848220f92e0f2c9499142e51351f809f, type: 3}
+    music: {fileID: 8300000, guid: b9990798fb3941f68b96abffd2b67e79, type: 3}
+  - id: desert
+    displayName: Desert Sunset
     price: 150
-    art: {fileID: 21300000, guid: 4bd32474eb9a4097878efc1fba47d84e, type: 3}
-  - id: clouds
-    displayName: Sky Clouds
+    artResource: Backdrops/backdrop_desert
+    preview: {fileID: 21300000, guid: ccf5b7ee4b7bbca4b8701532067c663e, type: 3}
+    music: {fileID: 8300000, guid: eb2f5fa5205d438682b5ea2172b75d7b, type: 3}
+  - id: forest
+    displayName: Fairy Forest
     price: 250
-    art: {fileID: 21300000, guid: 433cbdd24f984187bd0abb24288e8c50, type: 3}
+    artResource: Backdrops/backdrop_forest
+    preview: {fileID: 21300000, guid: 7d2f3e69d0639244c8b5946448650792, type: 3}
+    music: {fileID: 8300000, guid: 9779ca625feb4ba0bced98ab0cfc29a6, type: 3}
+  - id: night
+    displayName: Moonlit Cave
+    price: 350
+    artResource: Backdrops/backdrop_night
+    preview: {fileID: 21300000, guid: 2874bd0f08edcff4dabf2624875cc4bb, type: 3}
+    music: {fileID: 8300000, guid: 704f64605ae045d78f6638cff480dc93, type: 3}
+  - id: ocean
+    displayName: Coral Reef
+    price: 450
+    artResource: Backdrops/backdrop_ocean
+    preview: {fileID: 21300000, guid: 53434c6fc1727ff4cbe9d8e38415468e, type: 3}
+    music: {fileID: 8300000, guid: 5c094ad0f8af41dba073ecd619ade5ab, type: 3}
+  - id: sandstone
+    displayName: Ancient Sands
+    price: 500
+    artResource: Backdrops/backdrop_sandstone
+    preview: {fileID: 21300000, guid: 11eef518b6b4cf44f85d7a522c025d99, type: 3}
+    music: {fileID: 8300000, guid: 25bfd19dd16049ea9d232c1076ff8b12, type: 3}
+  - id: snow
+    displayName: Snowy Village
+    price: 500
+    artResource: Backdrops/backdrop_snow
+    preview: {fileID: 21300000, guid: 940a309506484ad4b8a8cefa0ee867db, type: 3}
+    music: {fileID: 8300000, guid: 6840c74b10784d5f958e86bcc0699930, type: 3}
+  - id: lava
+    displayName: Volcano Valley
+    price: 550
+    artResource: Backdrops/backdrop_lava
+    preview: {fileID: 21300000, guid: 435a8efb6522ed94b92114ee7bae3db9, type: 3}
+    music: {fileID: 8300000, guid: 351f7eb6ea1149f28fd6639ce49cc1b4, type: 3}
+  - id: candy
+    displayName: Candy Kingdom
+    price: 550
+    artResource: Backdrops/backdrop_candy
+    preview: {fileID: 21300000, guid: bf0eab2e29bc58f448feb3965dde0f19, type: 3}
+    music: {fileID: 8300000, guid: 9ad96832859d4eac9a0ce980ebc2b34f, type: 3}
+  - id: wooden
+    displayName: Sunset Dock
+    price: 600
+    artResource: Backdrops/backdrop_wooden
+    preview: {fileID: 21300000, guid: 3acc9eac2ff249443885c51726ee16d0, type: 3}
+    music: {fileID: 8300000, guid: 9b85274df78747c3a6b2bfc4784cf897, type: 3}
+  - id: castle
+    displayName: Royal Castle
+    price: 650
+    artResource: Backdrops/backdrop_castle
+    preview: {fileID: 21300000, guid: 4f66b07611edd324cb9c7ea2579859b3, type: 3}
+    music: {fileID: 8300000, guid: 9d956835fe7945df86ee9753c7dd8fd9, type: 3}
+  - id: sakura
+    displayName: Sakura Garden
+    price: 700
+    artResource: Backdrops/backdrop_sakura
+    preview: {fileID: 21300000, guid: 59286c04b3b49d446bb61a088f754002, type: 3}
+    music: {fileID: 8300000, guid: 269bcb5286b146e691d166334957e041, type: 3}

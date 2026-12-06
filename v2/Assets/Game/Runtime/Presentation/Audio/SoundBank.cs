@@ -18,9 +18,11 @@ namespace SnakeApple.Presentation.Audio
 
         [SerializeField] private Entry[] entries = Array.Empty<Entry>();
         [SerializeField] private AudioClip menuMusic;
+        [SerializeField] private AudioClip gameplayMusic;
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.4f;
 
         public AudioClip MenuMusic => menuMusic;
+        public AudioClip GameplayMusic => gameplayMusic != null ? gameplayMusic : menuMusic;
         public float MusicVolume => musicVolume;
         public Entry[] Entries => entries;
     }

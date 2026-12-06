@@ -26,7 +26,8 @@ namespace SnakeApple.Editor
         private const string SettingsScenePath = ScenesFolder + "/Settings.unity";
         private const string CosmeticsScenePath = ScenesFolder + "/Cosmetics.unity";
         private const string GeneratedVersionPath = "Assets/Game/UI_GENERATED_VERSION.txt";
-        private const string GeneratedVersion = "17";
+        private const string GeneratedVersion = "51";
+        private const int CosmeticsSlotCount = 15; // must match CosmeticsScreenController.SlotCount
         private const string LegacySnakeFolder = "Assets/Game/Content/Sprites/Snake/LegacyDemo";
 
         private static readonly Color Teal = new Color32(21, 103, 105, 255);
@@ -39,7 +40,8 @@ namespace SnakeApple.Editor
         private static readonly Color Ink = new Color32(38, 52, 54, 255);
         private static readonly Color MutedInk = new Color32(91, 108, 108, 255);
 
-        private static Font font;
+        private static Font font;      // display: LilitaOne (titles, buttons, labels)
+        private static Font bodyFont;  // body: Nunito ExtraBold (sentences, descriptions)
         private static Sprite uiSprite;
         private static Sprite knobSprite;
 
@@ -66,7 +68,15 @@ namespace SnakeApple.Editor
 
         private static void GenerateWhenReady()
         {
-            if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.isPlayingOrWillChangePlaymode)
+            // Scenes cannot be created in Play mode: wait until the editor is back in Edit mode, then try again.
+            if (EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorApplication.playModeStateChanged -= GenerateAfterPlayMode;
+                EditorApplication.playModeStateChanged += GenerateAfterPlayMode;
+                return;
+            }
+
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
                 EditorApplication.delayCall += GenerateWhenReady;
                 return;
@@ -75,9 +85,19 @@ namespace SnakeApple.Editor
             GenerateAll();
         }
 
+        private static void GenerateAfterPlayMode(PlayModeStateChange change)
+        {
+            if (change != PlayModeStateChange.EnteredEditMode) return;
+            EditorApplication.playModeStateChanged -= GenerateAfterPlayMode;
+            EditorApplication.delayCall += GenerateWhenReady;
+        }
+
         private static void GenerateAll()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            // Premium UI font (SIL OFL, Assets/Game/Content/Fonts); falls back to the built-in font if not imported yet.
+            font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Game/Content/Fonts/LilitaOne-Regular.ttf")
+                   ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            bodyFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Game/Content/Fonts/Nunito-ExtraBold.ttf") ?? font;
             uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
             knobSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
 
@@ -135,60 +155,57 @@ namespace SnakeApple.Editor
                 root.AddComponent<BootScreenController>();
                 root.AddComponent<ScreenNavigator>();
                 var safe = BuildBase(root.transform, false);
+                ApplyBackgroundArt(safe, "Backgrounds/bg_boot.png");
 
-                var logoSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Content/Sprites/UI/Branding/logo_main.png");
-                var appleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Content/Sprites/Items/apple_normal.png");
-                var trackSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Content/Sprites/UI/Progress/progress_track.png");
-                var fillSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Content/Sprites/UI/Progress/progress_fill.png");
+                // Title logo in the clear sky area.
+                BuildLogo(safe, new Vector2(0, 300), 940f);
 
-                // Ambient golden glow behind the logo
-                Blob(safe, "LogoGlow", new Vector2(0, 220), 560, new Color(1f, 0.78f, 0.25f, 0.12f));
+                var subtitle = Text(safe, "SubtitleText", "A CLEVER PUZZLE ADVENTURE", 30, FontStyle.Bold,
+                    Color.white, new Vector2(0, 40), new Vector2(900, 56));
+                AddLabelOutline(subtitle);
 
-                // Official high-res title logo
-                if (logoSprite != null)
-                {
-                    var logoImg = Panel(safe, "MainLogo", Color.white, new Vector2(0, 220), new Vector2(760, 328), logoSprite);
-                    logoImg.preserveAspect = true;
-                    logoImg.type = Image.Type.Simple;
-                }
-                else
-                {
-                    CreateLogo(safe, new Vector2(0, 280), 1.25f);
-                    Text(safe, "TitleText", "SNAKE & APPLE", 74, FontStyle.Bold, Cream,
-                        new Vector2(0, 35), new Vector2(900, 110));
-                }
-
-                // With the logo the subtitle sits just under it; the text fallback title needs more room.
-                var subtitleY = logoSprite != null ? 30f : -55f;
-                Text(safe, "SubtitleText", "A CLEVER PUZZLE ADVENTURE", 28, FontStyle.Bold,
-                    new Color32(220, 245, 235, 220), new Vector2(0, subtitleY), new Vector2(900, 50));
-
-                if (appleSprite != null)
-                {
-                    var mascot = Panel(safe, "AppleMascot", Color.white, new Vector2(0, -150), new Vector2(110, 110), appleSprite);
-                    mascot.preserveAspect = true;
-                    mascot.type = Image.Type.Simple;
-                }
-
-                // Modern 9-sliced rounded capsule progress bar
-                var bar = Panel(safe, "ProgressTrack", Color.white, new Vector2(0, -310), new Vector2(640, 32), trackSprite);
+                // Progress bar: both sprites are 3-sliced capsules (2x art, 200 ppu), so their round ends never distort.
+                var bar = Panel(safe, "ProgressTrack", Color.white, new Vector2(0, -520), new Vector2(640, 64),
+                    LoadUiSprite("Progress/progress_track.png"));
                 bar.type = Image.Type.Sliced;
+                bar.raycastTarget = false;
 
-                var fill = Panel(bar.transform, "ProgressFill", Color.white, Vector2.zero, Vector2.zero, fillSprite);
-                Stretch(fill.rectTransform, 3, 3, 3, 3);
-                fill.type = Image.Type.Filled;
-                fill.fillMethod = Image.FillMethod.Horizontal;
-                fill.fillAmount = 0f;
+                var fill = Panel(bar.transform, "ProgressFill", Color.white, Vector2.zero, Vector2.zero,
+                    LoadUiSprite("Progress/progress_fill.png"));
+                Stretch(fill.rectTransform, 6, 6, 6, 6);
+                fill.type = Image.Type.Sliced;
+                fill.raycastTarget = false;
 
-                Text(safe, "StatusText", "Loading your profile...", 28, FontStyle.Bold,
-                    Cream, new Vector2(0, -375), new Vector2(760, 50));
+                var status = Text(safe, "StatusText", "Loading your profile...", 30, FontStyle.Bold,
+                    Color.white, new Vector2(0, -610), new Vector2(860, 56));
+                Body(status);
+                AddLabelOutline(status);
 
-                var retry = Button(safe, "RetryButton", "RETRY", Orange, Cream,
-                    new Vector2(0, -490), new Vector2(360, 88), 26);
+                var retry = SpriteButton(safe, "RetryButton", string.Empty, "ButtonsV2/btn_retry_v2.png",
+                    new Vector2(0, -720), new Vector2(364, 121), 0);
                 retry.gameObject.SetActive(false);
 
-                Text(safe, "VersionText", "V2.0 • OFFICIAL BUILD", 19, FontStyle.Bold,
-                    new Color(1, 1, 1, 0.40f), new Vector2(0, -780), new Vector2(500, 40));
+                var version = Text(safe, "VersionText", "V1.0", 22, FontStyle.Bold,
+                    new Color(1, 1, 1, 0.75f), new Vector2(0, -880), new Vector2(500, 40));
+                AddLabelOutline(version);
+
+                // Studio splash: covers everything, fades in and out while the real loading runs underneath.
+                var splash = Panel(safe.parent, "StudioSplash", new Color32(18, 52, 92, 255), Vector2.zero, Vector2.zero);
+                Stretch(splash.rectTransform, 0, 0, 0, 0);
+                splash.sprite = null;
+                splash.type = Image.Type.Simple;
+                var studioSprite = LoadUiSprite("Branding/studio_lumora.png");
+                if (studioSprite != null)
+                {
+                    var studio = Panel(splash.transform, "StudioLogo", Color.white, new Vector2(0, 30),
+                        new Vector2(760, 232), studioSprite);
+                    studio.preserveAspect = true;
+                    studio.type = Image.Type.Simple;
+                    studio.raycastTarget = false;
+                }
+
+                splash.gameObject.AddComponent<CanvasGroup>();
+                splash.transform.SetAsLastSibling();
             });
         }
 
@@ -203,54 +220,50 @@ namespace SnakeApple.Editor
                 root.AddComponent<HomeScreenController>();
                 root.AddComponent<ScreenNavigator>();
                 var safe = BuildBase(root.transform, false);
-                ApplyBackgroundArt(safe, "Backgrounds/bg_desert_day.png");
+                ApplyBackgroundArt(safe, "Backgrounds/bg_home.png");
 
                 // Top bar: anchored to the top edge so it follows the safe area on every aspect ratio.
-                var settings = SpriteButton(safe, "SettingsButton", string.Empty, "Buttons/btn_SETTINGS.png",
-                    Vector2.zero, new Vector2(124, 126), 0);
+                // The gear is baked into the button art. ButtonsV2 art is cropped tight (~3% margin), so the rect is the button.
+                var settings = SpriteButton(safe, "SettingsButton", string.Empty, "ButtonsV2/btn_round_settings_v2.png",
+                    Vector2.zero, new Vector2(124, 124), 0);
                 AnchorTop(settings.GetComponent<RectTransform>(), -440f, 100f);
-                var gear = Panel(settings.transform, "GearIcon", Color.white, Vector2.zero, new Vector2(64, 64),
-                    LoadUiSprite("Icons/icon_settings.png"));
-                gear.type = Image.Type.Simple;
-                gear.raycastTarget = false;
 
-                var pill = Panel(safe, "CoinPill", Color.white, Vector2.zero, new Vector2(300, 89),
-                    LoadUiSprite("Currency/coin_pill.png"));
-                pill.type = Image.Type.Simple;
-                pill.raycastTarget = false;
-                AnchorTop(pill.rectTransform, 360f, 100f);
-                var coinIcon = Panel(pill.transform, "CoinIcon", Color.white, new Vector2(-92, 0), new Vector2(56, 56),
-                    LoadUiSprite("Currency/coin.png"));
-                coinIcon.type = Image.Type.Simple;
-                coinIcon.raycastTarget = false;
-                var coinText = Text(pill.transform, "CoinText", "0", 34, FontStyle.Bold, Cream,
-                    new Vector2(20, 0), new Vector2(150, 60));
-                AddLabelOutline(coinText);
+                CoinPillV2(safe, 360f, 100f, new Vector2(280, 93));
 
-                var logo = Panel(safe, "MainLogo", Color.white, new Vector2(0, 470), new Vector2(880, 379),
-                    LoadUiSprite("Branding/logo_main.png"));
-                logo.type = Image.Type.Simple;
-                logo.preserveAspect = true;
-                logo.raycastTarget = false;
+                BuildLogo(safe, new Vector2(0, 490), 940f);
 
-                Text(safe, "HeroSubtitle", "Eat every apple. Find the exit.", 34, FontStyle.Bold, WarmInk,
-                    new Vector2(0, 225), new Vector2(880, 60));
+                // Tagline on an orange ribbon under the logo. "HeroSubtitle" is the ribbon (HomeScreenController
+                // animates it by name), the text is its child.
+                var ribbon = Panel(safe, "HeroSubtitle", Color.white, new Vector2(0, 214), new Vector2(880, 153),
+                    LoadUiSprite("ScreensV2/tagline_ribbon_v2.png"));
+                ribbon.type = Image.Type.Simple;
+                ribbon.raycastTarget = false;
+                var hero = Text(ribbon.transform, "HeroSubtitleText", "EAT EVERY APPLE. FIND THE EXIT!", 40,
+                    FontStyle.Bold, Cream, new Vector2(0, 3), new Vector2(600, 70));
+                hero.resizeTextForBestFit = true;
+                hero.resizeTextMinSize = 28;
+                hero.resizeTextMaxSize = 40;
+                AddLabelOutline(hero);
 
-                SpriteButton(safe, "PlayButton", "PLAY", "Buttons/btn_level.png",
-                    new Vector2(0, -20), new Vector2(640, 284), 84);
-                SpriteButton(safe, "LevelsButton", "LEVELS", "Buttons/btn_select_level.png",
-                    new Vector2(-170, -400), new Vector2(290, 291), 38);
-                var cosmetics = SpriteButton(safe, "CosmeticsButton", "SKINS", "Buttons/btn_no_ads.png",
-                    new Vector2(170, -400), new Vector2(290, 252), 38);
-                var skinIcon = Panel(cosmetics.transform, "SkinIcon", Color.white, new Vector2(0, 35), new Vector2(92, 86),
-                    LoadUiSprite("Icons/icon_skin.png"));
-                skinIcon.type = Image.Type.Simple;
-                skinIcon.raycastTarget = false;
-                skinIcon.preserveAspect = true;
-                MoveLabelDown(cosmetics, -52f);
+                // V2 home buttons: the label is baked into the art, so the Text child stays empty.
+                // ButtonsV2 art is cropped tight, so the rect matches the visible button.
+                var play = SpriteButton(safe, "PlayButton", string.Empty, "ButtonsV2/btn_home_play_v2.png",
+                    new Vector2(0, -20), new Vector2(646, 290), 84);
+                UnityEngine.Object.DestroyImmediate(play.GetComponent<UiPressScale>());
+                play.gameObject.AddComponent<UiPulse>();
+                SpriteButton(safe, "LevelsButton", string.Empty, "ButtonsV2/btn_home_levels_v2.png",
+                    new Vector2(-170, -400), new Vector2(294, 294), 38);
+                SpriteButton(safe, "CosmeticsButton", string.Empty, "ButtonsV2/btn_home_shop_v2.png",
+                    new Vector2(170, -400), new Vector2(294, 294), 38);
 
-                Text(safe, "FooterText", "Swipe or use arrow keys • Undo is always free", 26,
-                    FontStyle.Bold, WarmInk, new Vector2(0, -820), new Vector2(940, 50));
+                // Tip on the same dark pill as the gameplay hint; "FooterText" is the pill (animated by name).
+                var footerPill = Panel(safe, "FooterText", Color.white, new Vector2(0, -800), new Vector2(760, 80),
+                    LoadUiSprite("ScreensV2/hint_pill_v2.png"));
+                footerPill.type = Image.Type.Simple;
+                footerPill.raycastTarget = false;
+                var footer = Text(footerPill.transform, "FooterLabel", "Swipe to move  •  Undo is always free", 32,
+                    FontStyle.Bold, Cream, new Vector2(0, 1), new Vector2(700, 64));
+                Body(footer);
             });
         }
 
@@ -263,6 +276,87 @@ namespace SnakeApple.Editor
                 Debug.LogWarning($"[Snake Apple V2] UI sprite not found or not imported as Sprite: {path}");
             }
             return sprite;
+        }
+
+        // Animated two-line title, "MainLogo". Letter art is cut from a 1760x880 layout; these are the box centres in
+        // that layout (pixels, y down).
+        private static readonly Vector2[] LogoLetterCentres =
+        {
+            new Vector2(333, 300), new Vector2(600, 280), new Vector2(894, 270), new Vector2(1182, 280),
+            new Vector2(1436, 300), new Vector2(404, 620), new Vector2(683, 608), new Vector2(944, 602),
+            new Vector2(1176, 608), new Vector2(1391, 620)
+        };
+
+        private static readonly Vector2 LogoLayoutSize = new Vector2(1760, 880);
+        private static readonly Vector2 LogoLetterBox = new Vector2(440, 480);
+
+        private static void BuildLogo(Transform parent, Vector2 position, float width)
+        {
+            var scale = width / LogoLayoutSize.x;
+            var root = Node("MainLogo", parent);
+            var rootRect = root.GetComponent<RectTransform>();
+            Place(rootRect, new Vector2(0.5f, 0.5f), position, LogoLayoutSize * scale);
+
+            // Sunburst: the holder flattens it into an ellipse while the image inside turns.
+            var halo = Node("LogoHalo", root.transform);
+            var haloRect = halo.GetComponent<RectTransform>();
+            Place(haloRect, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            haloRect.localScale = new Vector3(1f, 0.64f, 1f);
+            var rays = LogoImage(halo.transform, "LogoRays", "Branding/Logo/logo_rays.png",
+                new Color(1f, 0.94f, 0.66f, 0.72f), Vector2.zero, Vector2.one * (1900f * scale));
+
+            var letters = new RectTransform[LogoLetterCentres.Length];
+            var shines = new RectTransform[LogoLetterCentres.Length];
+            for (var index = 0; index < LogoLetterCentres.Length; index++)
+            {
+                var centre = LogoLetterCentres[index];
+                var offset = new Vector2(centre.x - LogoLayoutSize.x * 0.5f, LogoLayoutSize.y * 0.5f - centre.y);
+                var letter = LogoImage(root.transform, $"LogoLetter_{index}", $"Branding/Logo/logo_letter_{index}.png",
+                    Color.white, offset * scale, LogoLetterBox * scale);
+                letters[index] = letter.rectTransform;
+
+                var face = LogoImage(letter.transform, "Face", $"Branding/Logo/logo_face_{index}.png",
+                    Color.white, Vector2.zero, LogoLetterBox * scale);
+                face.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                var shine = LogoImage(face.transform, "Shine", "Branding/Logo/logo_shine.png",
+                    new Color(1f, 1f, 1f, 0.9f), Vector2.zero, new Vector2(260f, 800f) * scale);
+                shine.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -22f);
+                shine.gameObject.SetActive(false);
+                shines[index] = shine.rectTransform;
+            }
+
+            // x, y in layout pixels (y down), size
+            var spots = new[]
+            {
+                new Vector3(196, 150, 150), new Vector3(1590, 190, 124), new Vector3(150, 600, 104),
+                new Vector3(1640, 668, 150), new Vector3(790, 66, 96), new Vector3(1050, 806, 92),
+                new Vector3(1015, 432, 84)
+            };
+            var sparkles = new RectTransform[spots.Length];
+            for (var index = 0; index < spots.Length; index++)
+            {
+                var offset = new Vector2(spots[index].x - LogoLayoutSize.x * 0.5f,
+                    LogoLayoutSize.y * 0.5f - spots[index].y);
+                var sparkle = Node($"LogoSparkle_{index}", root.transform).AddComponent<Image>();
+                sparkle.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Resources/Fx/win_sparkle.png");
+                sparkle.color = new Color(1f, 0.97f, 0.72f, 1f);
+                sparkle.raycastTarget = false;
+                Place(sparkle.rectTransform, new Vector2(0.5f, 0.5f), offset * scale, Vector2.one * (spots[index].z * scale));
+                sparkles[index] = sparkle.rectTransform;
+            }
+
+            root.AddComponent<LogoFx>().Configure(letters, shines, rays.rectTransform, sparkles);
+        }
+
+        private static Image LogoImage(Transform parent, string name, string spritePath, Color color, Vector2 position,
+            Vector2 size)
+        {
+            var image = Node(name, parent).AddComponent<Image>();
+            image.sprite = LoadUiSprite(spritePath);
+            image.color = color;
+            image.raycastTarget = false;
+            Place(image.rectTransform, new Vector2(0.5f, 0.5f), position, size);
+            return image;
         }
 
         // Fullscreen art that covers the canvas at any aspect ratio without stretching.
@@ -298,6 +392,15 @@ namespace SnakeApple.Editor
             rect.anchoredPosition = new Vector2(x, -distanceFromTop);
         }
 
+        // Switch a generated Text to the body font (Nunito ExtraBold: rounder and easier to read at small sizes).
+        private static Text Body(Text text)
+        {
+            text.font = bodyFont;
+            text.fontStyle = FontStyle.Normal;
+            text.lineSpacing = 1.05f;
+            return text;
+        }
+
         private static void AddLabelOutline(Text text)
         {
             var outline = text.gameObject.AddComponent<Outline>();
@@ -323,6 +426,7 @@ namespace SnakeApple.Editor
             Place(image.rectTransform, new Vector2(0.5f, 0.5f), position, size);
             var button = node.AddComponent<Button>();
             button.targetGraphic = image;
+            node.AddComponent<UiPressScale>();
             var colors = button.colors;
             colors.normalColor = Color.white;
             colors.highlightedColor = Color.white;
@@ -342,25 +446,19 @@ namespace SnakeApple.Editor
                 root.AddComponent<LevelSelectScreenController>();
                 root.AddComponent<ScreenNavigator>();
                 var safe = BuildBase(root.transform, false);
-                ApplyBackgroundArt(safe, "Backgrounds/bg_desert_day.png");
+                ApplyBackgroundArt(safe, "Backgrounds/bg_home.png");
 
                 // Header: anchored to the top edge.
-                var title = Text(safe, "ScreenTitle", "CHOOSE A LEVEL", 60, FontStyle.Bold, Cream,
-                    Vector2.zero, new Vector2(640, 90));
-                AnchorTop(title.rectTransform, 40f, 100f);
-                AddLabelOutline(title);
-                var back = SpriteButton(safe, "BackButton", "‹", "Buttons/btn_CANCEL.png",
-                    Vector2.zero, new Vector2(116, 118), 72);
-                AnchorTop(back.GetComponent<RectTransform>(), -430f, 100f);
+                ScreenHeaderV2(safe, "title_levels_v2.png", new Vector2(307, 95));
 
                 // Mode tabs: one sprite, state shown by tint (see LevelSelectScreenController.RefreshTab).
-                SpriteTab(safe, "NormalTab", "NORMAL", -330f);
+                SpriteTab(safe, "NormalTab", "NORMAL", -330f, selected: true);
                 SpriteTab(safe, "HardTab", "HARD", 0f);
                 SpriteTab(safe, "ChallengeTab", "CHALLENGE", 330f);
 
                 // Level card: 960 x 1230, top edge 380 below the screen top.
                 var card = Panel(safe, "LevelCard", Color.white, Vector2.zero, new Vector2(960, 1230),
-                    LoadUiSprite("Panels/box_popup.png"));
+                    LoadUiSprite("PopupV2/popup_card_v2.png"));
                 card.type = Image.Type.Sliced;
                 card.raycastTarget = false;
                 AnchorTop(card.rectTransform, 0f, 380f + 615f);
@@ -369,6 +467,7 @@ namespace SnakeApple.Editor
                     new Vector2(0, 520), new Vector2(860, 64));
                 var subtext = Text(card.transform, "ChapterSubtext", "Complete levels to unlock the path ahead", 28,
                     FontStyle.Normal, MutedInk, new Vector2(0, 460), new Vector2(860, 50));
+                Body(subtext);
                 chapter.color = WarmInk;
                 subtext.color = new Color32(110, 80, 50, 255);
 
@@ -382,13 +481,13 @@ namespace SnakeApple.Editor
                 grid.constraintCount = 5;
                 grid.childAlignment = TextAnchor.UpperCenter;
 
-                var available = LoadUiSprite("Buttons/btn_select_level.png");
-                var completed = LoadUiSprite("Buttons/btn_clear_level.png");
-                var locked = LoadUiSprite("Buttons/btn_lock_level.png");
+                var available = LoadUiSprite("ButtonsV2/btn_level_available_v2.png");
+                var completed = LoadUiSprite("ButtonsV2/btn_level_completed_v2.png");
+                var locked = LoadUiSprite("ButtonsV2/btn_level_locked_v2.png");
                 for (var level = 1; level <= 20; level++)
                 {
                     var slot = SpriteButton(gridObject.transform, $"Level_{level:000}", level.ToString(),
-                        "Buttons/btn_select_level.png", Vector2.zero, new Vector2(160, 160), 60);
+                        "ButtonsV2/btn_level_available_v2.png", Vector2.zero, new Vector2(160, 160), 60);
                     var slotColors = slot.colors;
                     slotColors.disabledColor = Color.white; // locked look comes from the sprite, not alpha
                     slot.colors = slotColors;
@@ -399,21 +498,28 @@ namespace SnakeApple.Editor
                     slot.interactable = level == 1;
                 }
 
-                SpriteButton(card.transform, "PrevPageButton", "‹ PREV", "Buttons/btn_NEXT.png",
-                    new Vector2(-320, -500), new Vector2(260, 116), 36);
+                // V2 art has the label baked in.
+                SpriteButton(card.transform, "PrevPageButton", string.Empty, "ButtonsV2/btn_levels_prev_v2.png",
+                    new Vector2(-320, -500), new Vector2(234, 91), 0);
                 var pageText = Text(card.transform, "PageText", "PAGE 1 / 9", 30, FontStyle.Bold, WarmInk,
                     new Vector2(0, -500), new Vector2(280, 70));
                 pageText.color = WarmInk;
-                SpriteButton(card.transform, "NextPageButton", "NEXT ›", "Buttons/btn_level.png",
-                    new Vector2(320, -500), new Vector2(260, 116), 36);
+                SpriteButton(card.transform, "NextPageButton", string.Empty, "ButtonsV2/btn_levels_next_v2.png",
+                    new Vector2(320, -500), new Vector2(234, 91), 0);
             });
         }
 
-        private static void SpriteTab(Transform parent, string name, string label, float x, float top = 270f)
+        private static void SpriteTab(Transform parent, string name, string label, float x, float top = 270f,
+            bool selected = false)
         {
-            var tab = SpriteButton(parent, name, label, "Buttons/btn_NEXT.png",
-                Vector2.zero, top > 270f ? new Vector2(300, 112) : new Vector2(310, 138), top > 270f ? 30 : 34);
+            var tab = SpriteButton(parent, name, label,
+                selected ? "ScreensV2/tab_on_v2.png" : "ScreensV2/tab_off_v2.png",
+                Vector2.zero, new Vector2(300, 116), 36);
             AnchorTop(tab.GetComponent<RectTransform>(), x, top);
+            // Selected tab = yellow, others = blue (TabVisual, applied by the screen controller).
+            tab.gameObject.AddComponent<TabVisual>().Configure(tab.GetComponent<Image>(),
+                LoadUiSprite("ScreensV2/tab_on_v2.png"), LoadUiSprite("ScreensV2/tab_off_v2.png"));
+            MoveLabelDown(tab, 3f);
         }
 
         private static void CreateGameplayScene()
@@ -424,56 +530,50 @@ namespace SnakeApple.Editor
                 controller.ConfigureLegacySnakeSkin(
                     AssetDatabase.LoadAssetAtPath<SnakeApple.Presentation.Snake.SnakeSpriteSkin>(
                         "Assets/Game/Resources/SnakeSkins/LegacyV1SnakeSkin.asset"));
-                controller.ConfigureAutotileBlockSkin(
-                    AssetDatabase.LoadAssetAtPath<AutotileBlockSkin>(
-                        "Assets/Game/Resources/BlockSkins/IceBlockSkin.asset"));
                 controller.ConfigureItemSkin(
                     AssetDatabase.LoadAssetAtPath<GameplayItemSkin>(
                         "Assets/Game/Resources/ItemSkins/DefaultItemSkin.asset"));
                 root.AddComponent<ScreenNavigator>();
                 var safe = BuildBase(root.transform, false);
-                ApplyBackgroundArt(safe, "Backgrounds/bg_iceberg.png");
+                ApplyBackgroundArt(safe, "Backgrounds/bg_ice.png");
                 // HUD: anchored to the top edge so it stays above the board on every aspect ratio.
-                var levelText = Text(safe, "LevelText", "LEVEL 1", 56, FontStyle.Bold, Cream,
-                    Vector2.zero, new Vector2(500, 90));
-                AnchorTop(levelText.rectTransform, 0f, 100f);
-                AddLabelOutline(levelText);
-                var pause = SpriteButton(safe, "PauseButton", "II", "Buttons/btn_CANCEL.png",
-                    Vector2.zero, new Vector2(116, 118), 56);
+                var levelPill = Panel(safe, "LevelPill", Color.white, Vector2.zero, new Vector2(380, 100),
+                    LoadUiSprite("ScreensV2/level_pill_v2.png"));
+                levelPill.type = Image.Type.Simple;
+                levelPill.raycastTarget = false;
+                AnchorTop(levelPill.rectTransform, 0f, 100f);
+                var levelText = Text(levelPill.transform, "LevelText", "LEVEL 1", 46, FontStyle.Bold, PillInk,
+                    new Vector2(0, 4), new Vector2(350, 80));
+                levelText.color = PillInk;
+                // V2 pause button (yellow square with a baked pause symbol), about 116 px visible like the old one.
+                var pause = SpriteButton(safe, "PauseButton", string.Empty, "ButtonsV2/btn_round_pause_v2.png",
+                    Vector2.zero, new Vector2(120, 120), 0);
+                var pauseLabel = pause.GetComponentInChildren<Text>();
+                if (pauseLabel != null) pauseLabel.enabled = false;
                 AnchorTop(pause.GetComponent<RectTransform>(), -430f, 100f);
 
-                // Exit-portal status icon replaces the apple counter: dim while apples remain (with a count
-                // badge), bright once the exit is open. "ApplePill" keeps its name for the controller lookups.
-                var exitRoot = Node("ApplePill", safe);
-                Place(exitRoot.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(110, 122));
-                AnchorTop(exitRoot.GetComponent<RectTransform>(), 440f, 105f);
-                var exitFrame = Panel(exitRoot.transform, "ExitFrame", Color.white, Vector2.zero, new Vector2(104, 116),
-                    AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Content/Sprites/Environment/exit_portal_frame.png"));
-                exitFrame.type = Image.Type.Simple;
-                exitFrame.preserveAspect = true;
-                exitFrame.raycastTarget = false;
-                var exitPortal = Panel(exitRoot.transform, "ExitPortal", Color.white, new Vector2(0, -6), new Vector2(80, 80),
-                    AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Content/Sprites/Environment/exit_portal.png"));
-                exitPortal.type = Image.Type.Simple;
-                exitPortal.preserveAspect = true;
-                exitPortal.raycastTarget = false;
-                var badge = Panel(exitRoot.transform, "CountBadge", Color.white, new Vector2(40, -44), new Vector2(58, 58),
-                    LoadUiSprite("Icons/badge_count.png"));
-                badge.type = Image.Type.Simple;
-                badge.raycastTarget = false;
-                // The controller writes a glyph into AppleIcon; the portal sprite replaces it visually.
-                var appleGlyph = Text(exitRoot.transform, "AppleIcon", "●", 30, FontStyle.Bold, Red,
-                    Vector2.zero, new Vector2(40, 40));
-                appleGlyph.enabled = false;
-                var appleCount = Text(badge.transform, "AppleText", "1", 34, FontStyle.Bold, Cream,
-                    new Vector2(0, 1), new Vector2(70, 56));
-                AddLabelOutline(appleCount);
-                exitRoot.AddComponent<ExitStatusView>().Configure(exitFrame, exitPortal, badge.gameObject);
+                // (No HUD exit-status icon: the portal on the board and the hint line already show it.)
+
+                // Top-right: Restart (no coin pill here: hints are free, coins only matter on Win / Cosmetics).
+                var restart = RoundIconButton(safe, "RestartButton", "ButtonsV2/btn_round_blank_yellow_v2.png",
+                    "Icons/icon_restart.png", 120f);
+                AnchorTop(restart, 430f, 100f);
 
                 // Board sits directly on the themed background (no card). The invisible BoardCard keeps the
                 // hierarchy the controller expects and must not swallow swipe input.
-                var boardCard = Panel(safe, "BoardCard", new Color(1, 1, 1, 0), new Vector2(0, 170), new Vector2(1040, 940));
+                // BoardArea stretches between the HUD and the control tray; the board keeps its 1040 x 940 design size
+                // (the controller sizes cells from it) and FitToParent scales it to fit the area.
+                var boardArea = Node("BoardArea", safe);
+                var areaRect = boardArea.GetComponent<RectTransform>();
+                areaRect.anchorMin = Vector2.zero;
+                areaRect.anchorMax = Vector2.one;
+                areaRect.pivot = new Vector2(0.5f, 0.5f);
+                areaRect.offsetMin = new Vector2(20f, GameplayBoardBottom);
+                areaRect.offsetMax = new Vector2(-20f, -GameplayBoardTop);
+                var boardCard = Panel(boardArea.transform, "BoardCard", new Color(1, 1, 1, 0), Vector2.zero,
+                    new Vector2(1040, 940));
                 boardCard.raycastTarget = false;
+                boardCard.gameObject.AddComponent<FitToParent>().Configure(new Vector2(1040, 940), 1.1f);
                 var gridObject = Node("BoardGrid", boardCard.transform);
                 var gridRect = gridObject.GetComponent<RectTransform>();
                 Place(gridRect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1040, 940));
@@ -482,14 +582,36 @@ namespace SnakeApple.Editor
                 var snakeOverlayRect = snakeOverlay.GetComponent<RectTransform>();
                 Place(snakeOverlayRect, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1040, 940));
                 snakeOverlay.transform.SetAsLastSibling();
-                var feedback = Text(safe, "FeedbackText", "Guide the worm to the apple, then reach the exit.", 28,
-                    FontStyle.Bold, Cream, new Vector2(0, -330), new Vector2(940, 70));
+                // Bottom control tray (drawn first so the hint pill and buttons sit on top of it).
+                var tray = Panel(safe, "ControlTray", Color.white, Vector2.zero, new Vector2(1040, 560),
+                    LoadUiSprite("ScreensV2/control_tray_v2.png"));
+                tray.type = Image.Type.Simple;
+                tray.raycastTarget = false;
+                AnchorBottom(tray.rectTransform, 0f, 290f);
+
+                var feedbackPill = Panel(safe, "FeedbackPill", Color.white, Vector2.zero,
+                    new Vector2(900, 80), LoadUiSprite("ScreensV2/hint_pill_v2.png"));
+                feedbackPill.type = Image.Type.Simple;
+                feedbackPill.raycastTarget = false;
+                AnchorBottom(feedbackPill.rectTransform, 0f, 626f);
+                var feedback = Text(safe, "FeedbackText", "Guide the worm to the apple, then reach the exit.", 32,
+                    FontStyle.Bold, Cream, Vector2.zero, new Vector2(860, 70));
+                Body(feedback);
+                AnchorBottom(feedback.rectTransform, 0f, 626f);
+                feedback.resizeTextForBestFit = true;
+                feedback.resizeTextMinSize = 22;
+                feedback.resizeTextMaxSize = 32;
                 AddLabelOutline(feedback);
 
-                // Icon-only actions on the right edge, away from the D-pad: top = least reachable = Restart.
-                IconButton(safe, "RestartButton", "Icons/icon_restart.png", new Vector2(455, -480));
-                IconButton(safe, "HintButton", "Icons/icon_hint.png", new Vector2(455, -615));
-                IconButton(safe, "UndoButton", "Icons/icon_undo.png", new Vector2(455, -750));
+                // Thumb zone: big captioned UNDO (left, most used) and HINT (right) either side of the D-pad.
+                var undo = RoundIconButton(safe, "UndoButton", "ButtonsV2/btn_round_blank_orange_v2.png",
+                    "Icons/icon_undo.png", 168f);
+                AnchorBottom(undo, -390f, 262f);
+                ControlCaption(safe, "UndoCaption", "UNDO", -390f, 140f);
+                var hint = RoundIconButton(safe, "HintButton", "ButtonsV2/btn_round_blank_green_v2.png",
+                    "Icons/icon_hint.png", 168f);
+                AnchorBottom(hint, 390f, 262f);
+                ControlCaption(safe, "HintCaption", "HINT", 390f, 140f);
                 CreateDpad(safe);
 
                 CreatePausePopup(safe);
@@ -507,43 +629,40 @@ namespace SnakeApple.Editor
                 root.AddComponent<SettingsScreenController>();
                 root.AddComponent<ScreenNavigator>();
                 var safe = BuildBase(root.transform, false);
-                ApplyBackgroundArt(safe, "Backgrounds/bg_desert_day.png");
+                ApplyBackgroundArt(safe, "Backgrounds/bg_home.png");
 
-                var title = Text(safe, "ScreenTitle", "SETTINGS", 60, FontStyle.Bold, Cream,
-                    Vector2.zero, new Vector2(640, 90));
-                AnchorTop(title.rectTransform, 40f, 100f);
-                AddLabelOutline(title);
-                var back = SpriteButton(safe, "BackButton", "‹", "Buttons/btn_CANCEL.png",
-                    Vector2.zero, new Vector2(116, 118), 72);
-                AnchorTop(back.GetComponent<RectTransform>(), -430f, 100f);
+                ScreenHeaderV2(safe, "title_settings_screen_v2.png", new Vector2(417, 95));
 
                 // Card: 960 x 1150, top edge 300 below the screen top.
                 var card = Panel(safe, "SettingsCard", Color.white, Vector2.zero, new Vector2(960, 1150),
-                    LoadUiSprite("Panels/box_popup.png"));
+                    LoadUiSprite("PopupV2/popup_card_v2.png"));
                 card.type = Image.Type.Sliced;
                 card.raycastTarget = false;
                 AnchorTop(card.rectTransform, 0f, 300f + 575f);
 
                 SectionTitle(card.transform, "SoundTitle", "SOUND & FEEDBACK", 500);
-                SpriteToggleRow(card.transform, "MusicToggle", "Music", "Background soundtrack", 380,
-                    "Icons/icon_music_on.png", "Icons/icon_music_off.png");
-                SpriteToggleRow(card.transform, "SfxToggle", "Sound effects", "Moves, apples and hazards", 180,
-                    "Icons/icon_sound_on.png", "Icons/icon_sound_off.png");
-                SpriteToggleRow(card.transform, "HapticsToggle", "Haptics", "Gentle vibration feedback", -20,
-                    "Icons/icon_vibration_on.png", "Icons/icon_vibration_off.png");
+                SpriteToggleRow(card.transform, "MusicToggle", "Music", "Background soundtrack", 380, "music");
+                SpriteToggleRow(card.transform, "SfxToggle", "Sound effects", "Moves, apples and hazards", 180, "sound");
+                SpriteToggleRow(card.transform, "HapticsToggle", "Haptics", "Gentle vibration feedback", -20, "vibrate");
                 SectionTitle(card.transform, "AccessTitle", "ACCESSIBILITY", -160);
                 SpriteToggleRow(card.transform, "ReducedMotionToggle", "Reduced motion",
-                    "Shorter and simpler animations", -280, null, null);
+                    "Shorter and simpler animations", -280, "motion");
 
                 var privacy = Text(card.transform, "PrivacyText",
                     "Privacy options become available when advertising consent requires them.",
                     26, FontStyle.Normal, MutedInk, new Vector2(0, -460), new Vector2(820, 90));
+                Body(privacy);
                 privacy.color = new Color32(110, 80, 50, 255);
 
-                var build = Text(safe, "BuildText", "Snake & Apple: Puzzle Adventure • V2", 26, FontStyle.Bold,
-                    WarmInk, Vector2.zero, new Vector2(800, 50));
-                build.rectTransform.anchorMin = build.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-                build.rectTransform.anchoredPosition = new Vector2(0f, 70f);
+                // Footer on the same dark pill as the Home tip.
+                var buildPill = Panel(safe, "BuildPill", Color.white, Vector2.zero, new Vector2(600, 72),
+                    LoadUiSprite("ScreensV2/hint_pill_v2.png"));
+                buildPill.type = Image.Type.Simple;
+                buildPill.raycastTarget = false;
+                AnchorBottom(buildPill.rectTransform, 0f, 80f);
+                var build = Text(buildPill.transform, "BuildText", "Snake & Apple: Puzzle Adventure", 30, FontStyle.Bold,
+                    Cream, new Vector2(0, 1), new Vector2(560, 60));
+                Body(build);
             });
         }
 
@@ -554,28 +673,39 @@ namespace SnakeApple.Editor
             text.color = new Color32(150, 100, 45, 255);
         }
 
-        // Setting row: title + subtitle on the left, a sprite-drawn Toggle on the right.
+        // Setting row: round state icon on the left (btn_round_<key>_on/off_v2), title + subtitle, and an ON/OFF
+        // switch on the right (btn_toggle_on/off_v2). Every row looks the same, and both the icon and the switch
+        // show the current state.
         private static void SpriteToggleRow(Transform parent, string toggleName, string title, string subtitle,
-            float y, string iconOnPath, string iconOffPath)
+            float y, string iconKey)
         {
             var row = Node(toggleName + "Row", parent);
             Place(row.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0, y), new Vector2(860, 170));
 
+            var iconOn = LoadUiSprite($"ButtonsV2/btn_round_{iconKey}_on_v2.png");
+            var iconOff = LoadUiSprite($"ButtonsV2/btn_round_{iconKey}_off_v2.png");
+            var icon = Panel(row.transform, toggleName + "Icon", Color.white, new Vector2(-365, 0), new Vector2(112, 112),
+                iconOn);
+            icon.type = Image.Type.Simple;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+
             var titleText = Text(row.transform, toggleName + "Title", title, 40, FontStyle.Bold, WarmInk,
-                new Vector2(-130, 28), new Vector2(580, 60), TextAnchor.MiddleLeft);
+                new Vector2(-30, 28), new Vector2(520, 60), TextAnchor.MiddleLeft);
             titleText.color = WarmInk;
             var sub = Text(row.transform, toggleName + "Subtitle", subtitle, 28, FontStyle.Normal, MutedInk,
-                new Vector2(-130, -26), new Vector2(580, 50), TextAnchor.MiddleLeft);
+                new Vector2(-30, -26), new Vector2(520, 50), TextAnchor.MiddleLeft);
+            Body(sub);
             sub.color = new Color32(110, 80, 50, 255);
 
-            var onSprite = LoadUiSprite("Buttons/btn_toggle_on.png");
-            var offSprite = LoadUiSprite("Buttons/btn_toggle_off.png");
+            var onSprite = LoadUiSprite("ButtonsV2/btn_toggle_on_v2.png");
+            var offSprite = LoadUiSprite("ButtonsV2/btn_toggle_off_v2.png");
             var node = Node(toggleName, row.transform);
             var background = node.AddComponent<Image>();
             background.sprite = onSprite;
             background.type = Image.Type.Simple;
             background.preserveAspect = true;
-            Place(background.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(340, 0), new Vector2(140, 141));
+            Place(background.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(350, 0), new Vector2(132, 132));
             var toggle = node.AddComponent<Toggle>();
             toggle.targetGraphic = background;
             toggle.isOn = true;
@@ -583,27 +713,8 @@ namespace SnakeApple.Editor
             colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             toggle.colors = colors;
 
-            Image icon = null;
-            Text stateLabel = null;
-            if (iconOnPath != null)
-            {
-                icon = Panel(node.transform, "Icon", Color.white, new Vector2(0, 4), new Vector2(76, 76),
-                    LoadUiSprite(iconOnPath));
-                icon.type = Image.Type.Simple;
-                icon.preserveAspect = true;
-                icon.raycastTarget = false;
-            }
-            else
-            {
-                stateLabel = Text(node.transform, "StateLabel", "ON", 38, FontStyle.Bold, Cream,
-                    new Vector2(0, 4), new Vector2(130, 60));
-                AddLabelOutline(stateLabel);
-            }
-
             var view = node.AddComponent<SpriteToggleView>();
-            view.Configure(background, onSprite, offSprite, icon,
-                iconOnPath != null ? LoadUiSprite(iconOnPath) : null,
-                iconOffPath != null ? LoadUiSprite(iconOffPath) : null, stateLabel);
+            view.Configure(background, onSprite, offSprite, icon, iconOn, iconOff, null);
         }
 
         private static Sprite LoadLegacySnakeSprite(string fileName)
@@ -625,74 +736,119 @@ namespace SnakeApple.Editor
                 root.AddComponent<CosmeticsScreenController>();
                 root.AddComponent<ScreenNavigator>();
                 var safe = BuildBase(root.transform, false);
-                ApplyBackgroundArt(safe, "Backgrounds/bg_desert_day.png");
+                ApplyBackgroundArt(safe, "Backgrounds/bg_home.png");
 
-                var title = Text(safe, "ScreenTitle", "WORM CLOSET", 60, FontStyle.Bold, Cream,
-                    Vector2.zero, new Vector2(560, 90));
-                AnchorTop(title.rectTransform, 20f, 100f);
-                AddLabelOutline(title);
-                var back = SpriteButton(safe, "BackButton", "‹", "Buttons/btn_CANCEL.png",
-                    Vector2.zero, new Vector2(116, 118), 72);
-                AnchorTop(back.GetComponent<RectTransform>(), -430f, 100f);
+                // Long title: as tall as fits between the back button and the coin pill.
+                ScreenHeaderV2(safe, "title_closet_v2.png", new Vector2(480, 73));
+                CoinPillV2(safe, 375f, 100f, new Vector2(240, 80));
 
-                var pill = Panel(safe, "CoinPill", Color.white, Vector2.zero, new Vector2(300, 89),
-                    LoadUiSprite("Currency/coin_pill.png"));
-                pill.type = Image.Type.Simple;
-                pill.raycastTarget = false;
-                AnchorTop(pill.rectTransform, 360f, 205f);
-                var coinIcon = Panel(pill.transform, "CoinIcon", Color.white, new Vector2(-92, 0), new Vector2(56, 56),
-                    LoadUiSprite("Currency/coin.png"));
-                coinIcon.type = Image.Type.Simple;
-                coinIcon.raycastTarget = false;
-                var coinText = Text(pill.transform, "CoinText", "0", 34, FontStyle.Bold, Cream,
-                    new Vector2(20, 0), new Vector2(150, 60));
-                AddLabelOutline(coinText);
+                // Rewarded ad: +50 coins, capped per rolling 24 h. Same art as the win popup's button: "WATCH AD +50"
+                // is baked into it, so the label stays disabled. When today's ads are used up, CosmeticsScreenController hides
+                // the button (as the win popup does) and shows the time until the next ad in WatchAdCooldownText,
+                // which sits in the button's place.
+                var watchAd = SpriteButton(safe, "WatchAdButton", string.Empty, "ButtonsV2/btn_win_watch_ad_v2.png",
+                    Vector2.zero, new Vector2(440, 144), 32);
+                var watchAdLabel = watchAd.GetComponentInChildren<Text>();
+                if (watchAdLabel != null) watchAdLabel.enabled = false;
+                // Below the card (it used to crowd the header).
+                AnchorTop(watchAd.GetComponent<RectTransform>(), 0f, 1690f);
+                var adCooldown = Text(safe, "WatchAdCooldownText", string.Empty, 32, FontStyle.Bold, Cream,
+                    Vector2.zero, new Vector2(620, 90));
+                AnchorTop(adCooldown.rectTransform, 0f, 1690f);
+                AddLabelOutline(adCooldown);
+                adCooldown.raycastTarget = false;
 
-                // Rewarded ad: +50 coins, capped per rolling 24 h (label is driven by CosmeticsScreenController).
-                var watchAd = SpriteButton(safe, "WatchAdButton", "WATCH AD  +50", "Buttons/btn_GET_COIN.png",
-                    Vector2.zero, new Vector2(470, 124), 32);
-                AnchorTop(watchAd.GetComponent<RectTransform>(), -170f, 205f);
+                SpriteTab(safe, "TabSkins", "SNAKES", -320f, 240f, true);
+                SpriteTab(safe, "TabBlocks", "BLOCKS", 0f, 240f);
+                SpriteTab(safe, "TabBackgrounds", "BACKDROPS", 320f, 240f);
 
-                SpriteTab(safe, "TabSkins", "SNAKES", -330f, 310f);
-                SpriteTab(safe, "TabBlocks", "BLOCKS", 0f, 310f);
-                SpriteTab(safe, "TabBackgrounds", "BACKDROPS", 330f, 310f);
-
-                // Card: 980 x 1360, top edge 280 below the screen top.
-                var card = Panel(safe, "ShopCard", Color.white, Vector2.zero, new Vector2(980, 1360),
-                    LoadUiSprite("Panels/box_popup.png"));
+                // Card: 980 x 1290, top edge 320 below the screen top.
+                var card = Panel(safe, "ShopCard", Color.white, Vector2.zero, new Vector2(980, 1290),
+                    LoadUiSprite("PopupV2/popup_card_v2.png"));
                 card.type = Image.Type.Sliced;
                 card.raycastTarget = false;
-                AnchorTop(card.rectTransform, 0f, 380f + 680f);
+                AnchorTop(card.rectTransform, 0f, 320f + 645f);
 
-                var gridObject = Node("SkinGrid", card.transform);
+                // The grid scrolls vertically inside a clipped viewport once there are more than 12 items (4 rows).
+                var viewport = Node("SkinViewport", card.transform);
+                var viewportRect = viewport.GetComponent<RectTransform>();
+                Place(viewportRect, new Vector2(0.5f, 0.5f), new Vector2(0, 35), new Vector2(900, 1200));
+                viewport.AddComponent<RectMask2D>();
+                var viewportHit = viewport.AddComponent<Image>();
+                viewportHit.color = new Color(1f, 1f, 1f, 0f); // transparent: lets drags anywhere scroll the grid
+                var gridObject = Node("SkinGrid", viewport.transform);
                 var gridRect = gridObject.GetComponent<RectTransform>();
-                Place(gridRect, new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(880, 1208));
+                gridRect.anchorMin = new Vector2(0f, 1f);
+                gridRect.anchorMax = new Vector2(1f, 1f);
+                gridRect.pivot = new Vector2(0.5f, 1f);
+                gridRect.anchoredPosition = Vector2.zero;
+                gridRect.sizeDelta = new Vector2(-20f, 1180f);
+                var scroll = viewport.AddComponent<ScrollRect>();
+                scroll.content = gridRect;
+                scroll.viewport = viewportRect;
+                scroll.horizontal = false;
+                scroll.vertical = true;
+                scroll.movementType = ScrollRect.MovementType.Elastic;
+                scroll.elasticity = 0.12f;
+                scroll.decelerationRate = 0.12f;
+                scroll.scrollSensitivity = 30f;
+                var fitter = gridObject.AddComponent<ContentSizeFitter>();
+                fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
                 var grid = gridObject.AddComponent<GridLayoutGroup>();
-                grid.cellSize = new Vector2(280, 290);
-                grid.spacing = new Vector2(20, 16);
+                grid.cellSize = new Vector2(272, 284);
+                grid.spacing = new Vector2(22, 12);
                 grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
                 grid.constraintCount = 3;
+                grid.padding = new RectOffset(0, 0, 14, 14); // room for the selected tick that pokes out of a cell
                 grid.childAlignment = TextAnchor.UpperCenter;
 
-                for (var index = 0; index < 12; index++)
+                for (var index = 0; index < CosmeticsSlotCount; index++)
                 {
                     CreateSkinCell(gridObject.transform, $"Skin_{index:00}");
                 }
 
+                PrefillSkinCells(gridObject.transform);
+
                 var status = Text(card.transform, "ShopStatusText", "Choose a look for your worm.", 28, FontStyle.Bold,
-                    WarmInk, new Vector2(0, -640), new Vector2(860, 56));
+                    WarmInk, new Vector2(0, -600), new Vector2(860, 56));
+                Body(status);
                 status.color = WarmInk;
             });
         }
 
+        // Saved-scene state matches a fresh profile: catalog order, default skin in use, free skins owned.
+        private static void PrefillSkinCells(Transform grid)
+        {
+            var catalog = SnakeApple.Presentation.Snake.SnakeSkinCatalog.Load();
+            if (catalog == null)
+            {
+                Debug.LogWarning("[Snake Apple V2] Snake skin catalog missing; Cosmetics cells keep placeholders.");
+                return;
+            }
+
+            var slot = 0;
+            for (var index = 0; index < catalog.Count && slot < grid.childCount; index++)
+            {
+                var entry = catalog.Find(index);
+                if (entry == null || string.IsNullOrEmpty(entry.id)) continue;
+                var state = entry.id == SnakeApple.Infrastructure.Save.LocalProfileStore.DefaultSkinId
+                    ? SkinCellState.Selected
+                    : entry.price <= 0 ? SkinCellState.Owned : SkinCellState.Locked;
+                grid.GetChild(slot).GetComponent<SkinCellView>().Apply(entry.displayName, entry.preview, state, entry.price);
+                slot++;
+            }
+
+            for (; slot < grid.childCount; slot++) grid.GetChild(slot).gameObject.SetActive(false);
+        }
+
         private static void CreateSkinCell(Transform parent, string name)
         {
-            var cardSprite = LoadUiSprite("Cosmetics/skin_card.png");
+            var cardSprite = LoadUiSprite("ScreensV2/skin_card_v2.png");
             var node = Node(name, parent);
             var background = node.AddComponent<Image>();
             background.sprite = cardSprite;
             background.type = Image.Type.Simple;
-            Place(background.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(280, 290));
+            Place(background.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(272, 284));
             var button = node.AddComponent<Button>();
             button.targetGraphic = background;
             var colors = button.colors;
@@ -708,8 +864,8 @@ namespace SnakeApple.Editor
             var nameText = Text(node.transform, "SkinName", "Skin", 28, FontStyle.Bold, WarmInk,
                 new Vector2(0, -22), new Vector2(264, 40));
 
-            var face = Panel(node.transform, "ActionFace", Color.white, new Vector2(0, -98), new Vector2(200, 90),
-                LoadUiSprite("Cosmetics/btn_skin_free.png"));
+            var face = Panel(node.transform, "ActionFace", Color.white, new Vector2(0, -92), new Vector2(200, 88),
+                LoadUiSprite("ScreensV2/btn_skin_use_v2.png"));
             face.type = Image.Type.Simple;
             face.raycastTarget = false;
             var coin = Panel(face.transform, "CoinIcon", Color.white, new Vector2(-62, 4), new Vector2(40, 40),
@@ -720,8 +876,8 @@ namespace SnakeApple.Editor
                 new Vector2(0, 4), new Vector2(190, 60));
             AddLabelOutline(actionText);
 
-            var frame = Panel(node.transform, "SelectedFrame", Color.white, Vector2.zero, new Vector2(296, 306),
-                LoadUiSprite("Cosmetics/skin_card_selected.png"));
+            var frame = Panel(node.transform, "SelectedFrame", Color.white, Vector2.zero, new Vector2(290, 306),
+                LoadUiSprite("ScreensV2/skin_card_selected_v2.png"));
             frame.type = Image.Type.Simple;
             frame.raycastTarget = false;
             frame.gameObject.SetActive(false);
@@ -733,7 +889,7 @@ namespace SnakeApple.Editor
 
             var view = node.AddComponent<SkinCellView>();
             view.Configure(preview, nameText, face, actionText, coin, frame.gameObject, badge.gameObject,
-                LoadUiSprite("Cosmetics/btn_skin_free.png"), LoadUiSprite("Cosmetics/btn_skin_price.png"));
+                LoadUiSprite("ScreensV2/btn_skin_use_v2.png"), LoadUiSprite("ScreensV2/btn_skin_price_v2.png"));
         }
 
         private static void CreateScene(string path, string rootName, Action<GameObject> build)
@@ -837,6 +993,38 @@ namespace SnakeApple.Editor
             apple.transform.SetAsFirstSibling();
         }
 
+        private static readonly Color PillInk = new Color32(96, 54, 20, 255);
+
+        // Header used by LevelSelect / Settings / Cosmetics: round back button (top-left) and a baked title image.
+        private static void ScreenHeaderV2(Transform safe, string titleSprite, Vector2 titleSize)
+        {
+            var back = SpriteButton(safe, "BackButton", string.Empty, "ButtonsV2/btn_round_back_v2.png",
+                Vector2.zero, new Vector2(124, 124), 0);
+            AnchorTop(back.GetComponent<RectTransform>(), -430f, 100f);
+            var title = Panel(safe, "ScreenTitle", Color.white, Vector2.zero, titleSize, LoadUiSprite("ScreensV2/" + titleSprite));
+            title.type = Image.Type.Simple;
+            title.preserveAspect = true;
+            title.raycastTarget = false;
+            AnchorTop(title.rectTransform, 0f, 100f);
+        }
+
+        // Cream coin pill (CoinPill / CoinIcon / CoinText are looked up by the screen controllers).
+        private static void CoinPillV2(Transform safe, float x, float top, Vector2 size)
+        {
+            var pill = Panel(safe, "CoinPill", Color.white, Vector2.zero, size, LoadUiSprite("ScreensV2/coin_pill_v2.png"));
+            pill.type = Image.Type.Simple;
+            pill.raycastTarget = false;
+            AnchorTop(pill.rectTransform, x, top);
+            var icon = Panel(pill.transform, "CoinIcon", Color.white, new Vector2(-size.x * 0.31f, 2), Vector2.one * size.y * 0.66f,
+                LoadUiSprite("Currency/coin.png"));
+            icon.type = Image.Type.Simple;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            var text = Text(pill.transform, "CoinText", "0", Mathf.RoundToInt(size.y * 0.44f), FontStyle.Bold, PillInk,
+                new Vector2(size.x * 0.1f, 3), new Vector2(size.x * 0.62f, size.y * 0.8f));
+            text.color = PillInk;
+        }
+
         private static void CreateCoinPill(Transform parent, Vector2 position)
         {
             var pill = Panel(parent, "CoinPill", new Color(1, 1, 1, 0.16f), position, new Vector2(250, 78));
@@ -846,165 +1034,259 @@ namespace SnakeApple.Editor
                 new Vector2(22, 0), new Vector2(110, 55));
         }
 
+        // Gameplay layout (canvas units, measured inside the safe area, which already excludes the banner).
+        private const float GameplayBoardTop = 190f;     // just below the HUD row
+        private const float GameplayBoardBottom = 676f;  // above the hint pill and the control tray
+
+        private static void AnchorBottom(RectTransform rect, float x, float distanceFromBottom)
+        {
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, distanceFromBottom);
+        }
+
+        // Round sprite button with a white icon on top; the tap area is the whole circle.
+        private static RectTransform RoundIconButton(Transform parent, string name, string basePath, string iconPath,
+            float size)
+        {
+            var button = SpriteButton(parent, name, string.Empty, basePath, Vector2.zero, new Vector2(size, size), 0);
+            var label = button.GetComponentInChildren<Text>();
+            if (label != null) label.enabled = false;
+            var icon = Panel(button.transform, "Icon", Color.white, new Vector2(0, size * 0.03f),
+                new Vector2(size * 0.52f, size * 0.52f), LoadUiSprite(iconPath));
+            icon.type = Image.Type.Simple;
+            icon.preserveAspect = true;
+            icon.raycastTarget = false;
+            return button.GetComponent<RectTransform>();
+        }
+
+        private static void ControlCaption(Transform parent, string name, string value, float x, float y)
+        {
+            var text = Text(parent, name, value, 34, FontStyle.Bold, Cream, Vector2.zero, new Vector2(220, 50));
+            AnchorBottom(text.rectTransform, x, y);
+            AddLabelOutline(text);
+        }
+
         private static void IconButton(Transform parent, string name, string iconPath, Vector2 position)
         {
-            var button = SpriteButton(parent, name, string.Empty, "Buttons/btn_select_level.png", position,
-                new Vector2(124, 124), 0);
-            var icon = Panel(button.transform, "Icon", Color.white, new Vector2(0, 5), new Vector2(66, 66),
+            var button = SpriteButton(parent, name, string.Empty, "ButtonsV2/btn_round_blank_blue_v2.png", position,
+                new Vector2(126, 126), 0);
+            var icon = Panel(button.transform, "Icon", Color.white, new Vector2(0, 4), new Vector2(64, 64),
                 LoadUiSprite(iconPath));
             icon.type = Image.Type.Simple;
             icon.preserveAspect = true;
             icon.raycastTarget = false;
         }
 
+        // Cross-shaped d-pad (up / left + right / down). The arrow is baked into each button's art.
         private static void CreateDpad(Transform parent)
         {
-            DpadButton(parent, "MoveUpButton", new Vector2(0, -500), 0f);
-            DpadButton(parent, "MoveLeftButton", new Vector2(-165, -665), 90f);
-            DpadButton(parent, "MoveDownButton", new Vector2(0, -665), 180f);
-            DpadButton(parent, "MoveRightButton", new Vector2(165, -665), -90f);
+            // Bottom-anchored inside the control tray; 172 px buttons, 178 px apart (easy thumb targets).
+            DpadButton(parent, "MoveUpButton", "up", new Vector2(0, 450));
+            DpadButton(parent, "MoveLeftButton", "left", new Vector2(-178, 278));
+            DpadButton(parent, "MoveRightButton", "right", new Vector2(178, 278));
+            DpadButton(parent, "MoveDownButton", "down", new Vector2(0, 106));
         }
 
-        private static void DpadButton(Transform parent, string name, Vector2 position, float arrowRotation)
+        private static void DpadButton(Transform parent, string name, string direction, Vector2 position)
         {
-            var button = SpriteButton(parent, name, string.Empty, "Buttons/btn_MOVE.png", position,
-                new Vector2(150, 161), 0);
-            var arrow = Panel(button.transform, "Arrow", Color.white, new Vector2(0, 6), new Vector2(70, 48),
-                LoadUiSprite("Icons/icon_dpad_arrow.png"));
-            arrow.type = Image.Type.Simple;
-            arrow.preserveAspect = true;
-            arrow.raycastTarget = false;
-            arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, arrowRotation);
+            var button = SpriteButton(parent, name, string.Empty, "ButtonsV2/btn_dpad_" + direction + "_v2.png", position,
+                new Vector2(172, 172), 0);
+            AnchorBottom(button.GetComponent<RectTransform>(), position.x, position.y);
+            var label = button.GetComponentInChildren<Text>();
+            if (label != null) label.enabled = false;
         }
 
         // ---- Gameplay popups (sprite style). Object names are the contract with GameplayScreenController. ----
 
-        // Dimmed full-screen overlay + sprite card + ribbon title. Returns the card transform; the overlay starts hidden.
-        private static Transform PopupShell(Transform parent, string overlayName, string cardSpritePath,
-            Vector2 cardSize, string ribbonSpritePath, string title, int titleSize, float ribbonY)
+        // Popup V2 shell: dimmed full-screen overlay, cream card (9-sliced), a round badge sitting on the card's
+        // top edge (optionally with light rays behind it) and a baked title under it. Returns the card; the overlay
+        // starts hidden. Art: UI/PopupV2 and UI/ButtonsV2 (cropped tight, so each rect is the visible art and tap area).
+        private static readonly Color PopupInk = new Color32(120, 82, 40, 255);
+
+        private static Transform PopupCardV2(Transform safe, string overlayName, Vector2 size, string badge,
+            string title, Vector2 titleSize, bool rays = false)
         {
-            var overlay = Panel(parent, overlayName, new Color(0.02f, 0.08f, 0.08f, 0.78f), Vector2.zero, Vector2.zero);
+            var overlay = Panel(safe, overlayName, new Color(0.02f, 0.08f, 0.1f, 0.78f), Vector2.zero, Vector2.zero);
             Stretch(overlay.rectTransform, 0, 0, 0, 0);
-            var card = Panel(overlay.transform, "ModalCard", Color.white, Vector2.zero, cardSize,
-                LoadUiSprite(cardSpritePath));
-            card.type = Image.Type.Sliced;
-            // The card must swallow taps so the board underneath never receives them.
-            card.raycastTarget = true;
-
-            var ribbon = Panel(card.transform, "ModalRibbon", Color.white, new Vector2(0, ribbonY), new Vector2(660, 224),
-                LoadUiSprite(ribbonSpritePath));
-            ribbon.type = Image.Type.Simple;
-            ribbon.preserveAspect = true;
-            ribbon.raycastTarget = false;
-            var titleText = Text(card.transform, "ModalTitle", title, titleSize, FontStyle.Bold, Cream,
-                new Vector2(0, ribbonY + 4f), new Vector2(520, 100));
-            AddLabelOutline(titleText);
+            var cardImage = Panel(overlay.transform, "ModalCard", Color.white, new Vector2(0, -20), size,
+                LoadUiSprite("PopupV2/popup_card_v2.png"));
+            cardImage.type = Image.Type.Sliced;
+            cardImage.raycastTarget = true; // swallow taps so the board underneath never receives them
+            cardImage.gameObject.AddComponent<UiPopIn>();
+            var card = cardImage.transform;
+            var top = size.y / 2f;
+            if (rays)
+            {
+                var glow = PopupArt(card, "PopupRays", "PopupV2/popup_rays_v2.png", new Vector2(0, top - 5), new Vector2(460, 460));
+                glow.gameObject.AddComponent<UiSpin>();
+            }
+            PopupArt(card, "PopupBadge", "PopupV2/" + badge, new Vector2(0, top - 5), new Vector2(190, 190));
+            PopupArt(card, "PopupTitle", "PopupV2/" + title, new Vector2(0, top - 168), titleSize);
             overlay.gameObject.SetActive(false);
-            return card.transform;
+            return card;
         }
 
-        private static Text PopupSubtitle(Transform card, string text, float y, float height = 90f)
+        // Rounded chip (9-sliced pill) with a centred label.
+        private static Text PopupChip(Transform card, string name, string chipSprite, Vector2 position, Vector2 size,
+            string textName, string value, int fontSize, Color color)
         {
-            var subtitle = Text(card, "ModalSubtitle", text, 30, FontStyle.Bold, WarmInk,
-                new Vector2(0, y), new Vector2(700, height));
-            subtitle.color = WarmInk;
-            return subtitle;
+            var chip = Panel(card, name, Color.white, position, size, LoadUiSprite("PopupV2/" + chipSprite));
+            chip.type = Image.Type.Sliced;
+            chip.raycastTarget = false;
+            var text = Text(chip.transform, textName, value, fontSize, FontStyle.Bold, color,
+                Vector2.zero, new Vector2(size.x - 30, size.y - 6));
+            text.color = color;
+            return text;
         }
 
-        // Round icon button with a small caption underneath (caption is outside the button hit area).
-        private static void PopupIconButton(Transform card, string name, string iconPath, string caption, Vector2 position)
-        {
-            var button = SpriteButton(card, name, string.Empty, "Buttons/btn_select_level.png", position,
-                new Vector2(150, 150), 0);
-            var icon = Panel(button.transform, "Icon", Color.white, new Vector2(0, 5), new Vector2(80, 80),
-                LoadUiSprite(iconPath));
-            icon.type = Image.Type.Simple;
-            icon.preserveAspect = true;
-            icon.raycastTarget = false;
-            var label = Text(card, name + "Caption", caption, 28, FontStyle.Bold, WarmInk,
-                position + new Vector2(0, -100), new Vector2(220, 44));
-            label.color = WarmInk;
-        }
-
+        // Pause popup: level chip, RESUME / RESTART / HOME, and a row of round quick toggles (music, sound,
+        // vibration) plus MORE, which opens the full quick-settings popup. A close button resumes too.
         private static void CreatePausePopup(Transform safe)
         {
-            var card = PopupShell(safe, "PauseOverlay", "Panels/box_popup.png", new Vector2(900, 900),
-                "Ribbons/ribbon_WIN.png", "PAUSED", 56, 410f);
-            PopupSubtitle(card, "Take a breath. The puzzle will wait.", 250f);
-            SpriteButton(card, "PauseResumeButton", "RESUME", "Buttons/btn_NEXT.png", new Vector2(0, 90),
-                new Vector2(520, 232), 50);
-            PopupIconButton(card, "PauseSettingsButton", "Icons/icon_settings.png", "SETTINGS", new Vector2(-270, -250));
-            PopupIconButton(card, "PauseRestartButton", "Icons/icon_restart.png", "RESTART", new Vector2(0, -250));
-            PopupIconButton(card, "PauseHomeButton", "Icons/icon_home.png", "HOME", new Vector2(270, -250));
+            var card = PopupCardV2(safe, "PauseOverlay", new Vector2(860, 980), "popup_badge_pause_v2.png",
+                "title_paused_v2.png", new Vector2(420, 115));
+            PopupChip(card, "PauseLevelChip", "chip_v2.png", new Vector2(0, 232), new Vector2(330, 62),
+                "PauseLevelText", "NORMAL  1", 30, PopupInk);
+
+            WinArtButton(card, "PauseCloseButton", "ButtonsV2/btn_round_close_v2.png", new Vector2(372, 432), new Vector2(104, 104));
+            WinArtButton(card, "PauseResumeButton", "ButtonsV2/btn_pause_resume_v2.png", new Vector2(0, 95), new Vector2(580, 207));
+            WinArtButton(card, "PauseRestartButton", "ButtonsV2/btn_pause_restart_v2.png", new Vector2(-172, -100), new Vector2(330, 140));
+            WinArtButton(card, "PauseHomeButton", "ButtonsV2/btn_pause_home_v2.png", new Vector2(172, -100), new Vector2(330, 140));
+
+            // "QUICK SETTINGS" with a thin line on each side.
+            foreach (var x in new[] { -225f, 225f })
+            {
+                var line = Panel(card, "QuickSettingsLine", new Color32(150, 110, 60, 70), new Vector2(x, -205), new Vector2(210, 3));
+                line.sprite = null;
+                line.type = Image.Type.Simple;
+                line.raycastTarget = false;
+            }
+            var quickLabel = Text(card, "QuickSettingsLabel", "QUICK SETTINGS", 24, FontStyle.Bold, PopupInk,
+                new Vector2(0, -205), new Vector2(240, 40));
+            quickLabel.color = new Color32(160, 120, 70, 255);
+
+            RoundToggle(card, "PauseInlineMusicToggle", "music", "MUSIC", -255f);
+            RoundToggle(card, "PauseInlineSfxToggle", "sound", "SOUND", -85f);
+            RoundToggle(card, "PauseInlineHapticsToggle", "vibrate", "VIBRATE", 85f);
+            WinArtButton(card, "PauseSettingsButton", "ButtonsV2/btn_round_settings_v2.png", new Vector2(255, -310), new Vector2(128, 128));
+            RoundCaption(card, "MORE", 255f);
         }
 
+        private static Image PopupArt(Transform parent, string name, string spritePath, Vector2 position, Vector2 size)
+        {
+            var image = Panel(parent, name, Color.white, position, size, LoadUiSprite(spritePath));
+            image.type = Image.Type.Simple;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        // Round sprite toggle: coloured icon when on, grey icon with a red slash when off.
+        private static void RoundToggle(Transform parent, string name, string key, string caption, float x)
+        {
+            var onSprite = LoadUiSprite($"ButtonsV2/btn_round_{key}_on_v2.png");
+            var offSprite = LoadUiSprite($"ButtonsV2/btn_round_{key}_off_v2.png");
+            var node = Node(name, parent);
+            var image = node.AddComponent<Image>();
+            image.sprite = onSprite;
+            image.type = Image.Type.Simple;
+            image.preserveAspect = true;
+            Place(image.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, -310), new Vector2(128, 128));
+            var toggle = node.AddComponent<Toggle>();
+            toggle.targetGraphic = image;
+            toggle.isOn = true;
+            var colors = toggle.colors;
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            toggle.colors = colors;
+            node.AddComponent<SpriteToggleView>().Configure(image, onSprite, offSprite, null, null, null, null);
+            RoundCaption(parent, caption, x);
+        }
+
+        private static void RoundCaption(Transform parent, string caption, float x)
+        {
+            var text = Text(parent, caption + "Caption", caption, 24, FontStyle.Bold, PopupInk,
+                new Vector2(x, -400), new Vector2(170, 40));
+            text.color = PopupInk;
+        }
+
+        // Full quick-settings popup (opened by MORE in the pause popup): four toggle rows, DONE and a close button.
         private static void CreateQuickSettingsPopup(Transform safe)
         {
-            var card = PopupShell(safe, "PauseSettingsOverlay", "Panels/box_popup.png", new Vector2(960, 1180),
-                "Ribbons/ribbon_WIN.png", "SETTINGS", 56, 520f);
-            SpriteToggleRow(card, "PauseMusicToggle", "Music", "Background soundtrack", 290f,
-                "Icons/icon_music_on.png", "Icons/icon_music_off.png");
-            SpriteToggleRow(card, "PauseSfxToggle", "Sound effects", "Moves, apples and hazards", 115f,
-                "Icons/icon_sound_on.png", "Icons/icon_sound_off.png");
-            SpriteToggleRow(card, "PauseHapticsToggle", "Haptics", "Gentle vibration feedback", -60f,
-                "Icons/icon_vibration_on.png", "Icons/icon_vibration_off.png");
-            SpriteToggleRow(card, "PauseReducedMotionToggle", "Reduced motion", "Shorter animations", -235f,
-                null, null);
-            SpriteButton(card, "PauseSettingsBackButton", "BACK", "Buttons/btn_OK.png", new Vector2(0, -440),
-                new Vector2(420, 187), 46);
+            var card = PopupCardV2(safe, "PauseSettingsOverlay", new Vector2(900, 1100), "popup_badge_settings_v2.png",
+                "title_settings_v2.png", new Vector2(420, 100));
+            WinArtButton(card, "PauseSettingsCloseButton", "ButtonsV2/btn_round_close_v2.png", new Vector2(392, 492), new Vector2(104, 104));
+            SpriteToggleRow(card, "PauseMusicToggle", "Music", "Background soundtrack", 250f, "music");
+            SpriteToggleRow(card, "PauseSfxToggle", "Sound effects", "Moves, apples and hazards", 85f, "sound");
+            SpriteToggleRow(card, "PauseHapticsToggle", "Haptics", "Gentle vibration feedback", -80f, "vibrate");
+            SpriteToggleRow(card, "PauseReducedMotionToggle", "Reduced motion", "Shorter animations", -245f, "motion");
+            WinArtButton(card, "PauseSettingsBackButton", "ButtonsV2/btn_done_v2.png", new Vector2(0, -410),
+                new Vector2(330, 140));
         }
 
+        // "Leave level?" confirmation: KEEP PLAYING is the big safe choice, LEAVE the smaller red one.
         private static void CreateConfirmPopup(Transform safe)
         {
-            var card = PopupShell(safe, "ConfirmHomeOverlay", "Panels/box_popup.png", new Vector2(900, 760),
-                "Ribbons/ribbon_LOSE.png", "LEAVE LEVEL?", 46, 330f);
-            PopupSubtitle(card, "Current moves will be lost.", 170f);
-            SpriteButton(card, "ConfirmStayButton", "KEEP PLAYING", "Buttons/btn_green.png", new Vector2(0, 20),
-                new Vector2(480, 214), 38);
-            SpriteButton(card, "ConfirmHomeButton", "LEAVE TO HOME", "Buttons/btn_OK.png", new Vector2(0, -215),
-                new Vector2(460, 205), 36);
+            var card = PopupCardV2(safe, "ConfirmHomeOverlay", new Vector2(860, 740), "popup_badge_confirm_v2.png",
+                "title_confirm_v2.png", new Vector2(560, 100));
+            var subtitle = Text(card, "ModalSubtitle", "Current moves will be lost.", 32, FontStyle.Bold, PopupInk,
+                new Vector2(0, 115), new Vector2(700, 60));
+            Body(subtitle);
+            subtitle.color = PopupInk;
+            WinArtButton(card, "ConfirmStayButton", "ButtonsV2/btn_confirm_stay_v2.png", new Vector2(0, -25),
+                new Vector2(580, 207));
+            WinArtButton(card, "ConfirmHomeButton", "ButtonsV2/btn_confirm_home_v2.png", new Vector2(0, -220),
+                new Vector2(360, 153));
         }
 
+        // Win popup: star badge with slowly spinning rays, move count and reward chips, NEXT LEVEL, WATCH AD,
+        // LEVELS / HOME. Labels are baked into the art (Text stays disabled; the controller may still write to it).
         private static void CreateWinPopup(Transform safe)
         {
-            var card = PopupShell(safe, "WinOverlay", "Panels/box_endgame_win.png", new Vector2(860, 1130),
-                "Ribbons/ribbon_WIN.png", "LEVEL COMPLETE!", 46, 480f);
-            // The worm peeks from behind the ribbon: draw it first so the ribbon covers its base.
-            var worm = Panel(card, "WinWorm", Color.white, new Vector2(-250, 660), new Vector2(177, 185),
-                LoadUiSprite("Characters/endgame_worm_win.png"));
-            worm.type = Image.Type.Simple;
-            worm.preserveAspect = true;
-            worm.raycastTarget = false;
-            worm.transform.SetAsFirstSibling();
+            var card = PopupCardV2(safe, "WinOverlay", new Vector2(860, 1000), "popup_badge_win_v2.png",
+                "title_win_v2.png", new Vector2(640, 100), rays: true);
+            // V1-style animated mascot (play mode): the classic worm, belly full of apples, over the star badge.
+            card.gameObject.AddComponent<SnakeApple.Presentation.Snake.PopupMascot>()
+                .Configure("end_win", new Vector2(0, 405), 250f);
+            Body(PopupChip(card, "WinMoveChip", "chip_v2.png", new Vector2(0, 250), new Vector2(420, 62),
+                "WinMoveText", "Solved in 0 moves", 30, PopupInk));
+            var rewardColor = new Color32(150, 92, 10, 255);
+            var reward = PopupChip(card, "WinRewardChip", "chip_gold_v2.png", new Vector2(0, 178), new Vector2(520, 62),
+                "WinRewardText", "FIRST CLEAR  •  +0 COINS", 28, rewardColor);
+            reward.rectTransform.anchoredPosition = new Vector2(22, 0);
+            var coin = Panel(reward.transform.parent, "RewardCoin", Color.white, new Vector2(-215, 0), new Vector2(46, 46),
+                LoadUiSprite("Currency/coin.png"));
+            coin.type = Image.Type.Simple;
+            coin.preserveAspect = true;
+            coin.raycastTarget = false;
 
-            var moves = Text(card, "WinMoveText", "Solved in 0 moves", 38, FontStyle.Bold, WarmInk,
-                new Vector2(0, 285), new Vector2(700, 60));
-            moves.color = WarmInk;
-            var reward = Text(card, "WinRewardText", "FIRST CLEAR  •  +0 COINS", 34, FontStyle.Bold,
-                new Color32(181, 96, 14, 255), new Vector2(0, 225), new Vector2(740, 60));
-            reward.color = new Color32(181, 96, 14, 255);
-
-            SpriteButton(card, "WinNextButton", "NEXT LEVEL", "Buttons/btn_NEXT.png", new Vector2(0, 80),
-                new Vector2(520, 232), 50);
-            SpriteButton(card, "WinWatchAdButton", "WATCH AD  +50", "Buttons/btn_green.png", new Vector2(0, -160),
-                new Vector2(500, 222), 38);
-            SpriteButton(card, "WinLevelsButton", "LEVELS", "Buttons/btn_OK.png", new Vector2(-165, -370),
-                new Vector2(300, 134), 36);
-            SpriteButton(card, "WinHomeButton", "HOME", "Buttons/btn_OK.png", new Vector2(165, -370),
-                new Vector2(300, 134), 36);
+            WinArtButton(card, "WinNextButton", "ButtonsV2/btn_win_next_v2.png", new Vector2(0, 30), new Vector2(580, 207));
+            WinArtButton(card, "WinWatchAdButton", "ButtonsV2/btn_win_watch_ad_v2.png", new Vector2(0, -170), new Vector2(500, 163));
+            WinArtButton(card, "WinLevelsButton", "ButtonsV2/btn_win_levels_v2.png", new Vector2(-172, -350), new Vector2(330, 140));
+            WinArtButton(card, "WinHomeButton", "ButtonsV2/btn_pause_home_v2.png", new Vector2(172, -350), new Vector2(330, 140));
         }
 
+        private static void WinArtButton(Transform parent, string name, string spritePath, Vector2 position, Vector2 size)
+        {
+            var button = SpriteButton(parent, name, string.Empty, spritePath, position, size, 36);
+            var label = button.GetComponentInChildren<Text>();
+            if (label != null) label.enabled = false;
+        }
+
+        // Lose popup: the reason in a chip (ModalSubtitle, written by the controller), UNDO as the main action,
+        // RESTART / HOME below.
         private static void CreateLosePopup(Transform safe)
         {
-            var card = PopupShell(safe, "LoseOverlay", "Panels/box_endgame_lose.png", new Vector2(860, 860),
-                "Ribbons/ribbon_LOSE.png", "TRY AGAIN", 54, 340f);
-            PopupSubtitle(card, "The worm needs another route.", 170f, 110f);
-            SpriteButton(card, "LoseUndoButton", "UNDO", "Buttons/btn_NEXT.png", new Vector2(0, -20),
-                new Vector2(520, 232), 54);
-            SpriteButton(card, "LoseRestartButton", "RESTART", "Buttons/btn_OK.png", new Vector2(-165, -250),
-                new Vector2(300, 134), 34);
-            SpriteButton(card, "LoseHomeButton", "HOME", "Buttons/btn_OK.png", new Vector2(165, -250),
-                new Vector2(300, 134), 34);
+            var card = PopupCardV2(safe, "LoseOverlay", new Vector2(860, 760), "popup_badge_lose_v2.png",
+                "title_lose_v2.png", new Vector2(460, 100));
+            card.gameObject.AddComponent<SnakeApple.Presentation.Snake.PopupMascot>()
+                .Configure("end_lose_new", new Vector2(0, 285), 240f);
+            card.gameObject.AddComponent<SnakeApple.Presentation.Snake.LosePopupFx>();
+            Body(PopupChip(card, "LoseReasonChip", "chip_v2.png", new Vector2(0, 120), new Vector2(660, 86),
+                "ModalSubtitle", "The worm needs another route.", 30, PopupInk));
+            WinArtButton(card, "LoseUndoButton", "ButtonsV2/btn_lose_undo_v2.png", new Vector2(0, -35), new Vector2(580, 207));
+            WinArtButton(card, "LoseRestartButton", "ButtonsV2/btn_pause_restart_v2.png", new Vector2(-172, -230), new Vector2(330, 140));
+            WinArtButton(card, "LoseHomeButton", "ButtonsV2/btn_pause_home_v2.png", new Vector2(172, -230), new Vector2(330, 140));
         }
 
         private static void CreateSharedPrefabs()
@@ -1016,8 +1298,8 @@ namespace SnakeApple.Editor
             var modal = Panel(null, "ModalCard", Cream, Vector2.zero, new Vector2(790, 760));
             Text(modal.transform, "Title", "MODAL TITLE", 48, FontStyle.Bold, Ink,
                 new Vector2(0, 250), new Vector2(680, 90));
-            Text(modal.transform, "Body", "Modal content", 24, FontStyle.Normal, MutedInk,
-                new Vector2(0, 150), new Vector2(650, 100));
+            Body(Text(modal.transform, "Body", "Modal content", 24, FontStyle.Normal, MutedInk,
+                new Vector2(0, 150), new Vector2(650, 100)));
             PrefabUtility.SaveAsPrefabAsset(modal.gameObject, PrefabsFolder + "/ModalCard.prefab");
             UnityEngine.Object.DestroyImmediate(modal.gameObject);
         }
@@ -1066,6 +1348,7 @@ namespace SnakeApple.Editor
             text.text = value;
             text.fontSize = size;
             text.fontStyle = style;
+            if (font != null && font.name.StartsWith("LilitaOne")) text.fontStyle = FontStyle.Normal; // no faux bold
             text.alignment = alignment;
             text.color = color;
             text.raycastTarget = false;
@@ -1110,7 +1393,7 @@ namespace SnakeApple.Editor
             text.font = font;
             text.text = label;
             text.fontSize = fontSize;
-            text.fontStyle = FontStyle.Bold;
+            text.fontStyle = font != null && font.name.StartsWith("LilitaOne") ? FontStyle.Normal : FontStyle.Bold;
             text.color = foreground;
             text.alignment = TextAnchor.MiddleCenter;
             return button;

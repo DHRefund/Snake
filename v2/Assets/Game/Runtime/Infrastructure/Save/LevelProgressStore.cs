@@ -71,6 +71,22 @@ namespace SnakeApple.Infrastructure.Save
             return reward;
         }
 
+        // Opens the next level without completing this one (no reward). The last level of a mode cannot be skipped,
+        // because completing it is what unlocks the next mode.
+        public static bool CanSkip(string mode, int level)
+        {
+            return IsKnownMode(mode) && !IsCompleted(mode, level) && level < LegacyLevelCatalogLoader.Load().Count(mode);
+        }
+
+        public static bool Skip(string mode, int level)
+        {
+            if (!CanSkip(mode, level)) return false;
+            PlayerPrefs.SetInt(UnlockedKey(mode), Mathf.Max(GetUnlockedLevel(mode), level + 1));
+            SelectedMode = mode;
+            SelectedLevel = level + 1;
+            return true;
+        }
+
         public static void Select(string mode, int level)
         {
             if (!IsKnownMode(mode)) throw new ArgumentException("Unknown game mode.", nameof(mode));

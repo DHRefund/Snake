@@ -31,6 +31,7 @@ phát triển phải được cập nhật tại đây trước hoặc cùng lú
 15. [Hồ sơ bản AssetRipper](08-Appendix/01-assetripper-findings.md)
 16. [Block autotile rendering](02-Architecture/05-block-autotile-rendering.md)
 17. [ADR-007: Kiến trúc Hybrid Spine Head + Sprite Body](07-Decisions/ADR-007-snake-spine-head-sprite-body-hybrid.md)
+18. [Checklist phát hành Google Play](09-Release/release-checklist.md)
 
 ## Cấu trúc tài liệu
 
@@ -44,7 +45,8 @@ Doc/
 ├── 05-UX/            Luồng màn hình, HUD và accessibility
 ├── 06-Production/    Workflow, test, roadmap và Definition of Done
 ├── 07-Decisions/     Architecture Decision Records (ADR)
-└── 08-Appendix/      Hồ sơ reverse engineering và dữ liệu tham khảo
+├── 08-Appendix/      Hồ sơ reverse engineering và dữ liệu tham khảo
+└── 09-Release/       Checklist phát hành, privacy policy, app-ads.txt
 ```
 
 ## Quy ước trạng thái

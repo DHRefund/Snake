@@ -36,7 +36,7 @@ namespace SnakeApple.Presentation.UI
                     SetVisual(lockedSprite, Color.white, string.Empty);
                     break;
                 case LevelSlotState.Completed:
-                    SetVisual(completedSprite, new Color(0.72f, 1f, 0.72f, 1f),
+                    SetVisual(completedSprite, Color.white,
                         $"{level}\n<size=26>DONE</size>");
                     break;
                 default:

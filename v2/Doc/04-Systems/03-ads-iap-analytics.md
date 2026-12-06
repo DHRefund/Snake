@@ -35,20 +35,16 @@ Rewarded là hành động hoàn toàn tự nguyện:
 
 - Placement: nút `Xem quảng cáo nhận 50 coin` tại Shop/Cosmetics và Win screen.
 - Reward cố định: `50 softCurrency` cho một reward callback hợp lệ.
-- Tối đa 5 reward được cấp trong một cửa sổ 24 giờ; UI hiển thị số lượt còn lại.
-- Không hiện nút nếu đã đạt cap; nếu ad chưa sẵn sàng, nút disabled kèm trạng thái ngắn.
-- Không dùng Rewarded cho Hint, Undo, Replay, Continue, Skip hoặc mở level chính.
+- Không giới hạn số lượt xem lấy xu (đổi ngày 2026-12-06).
+- Nếu ad chưa sẵn sàng, nút disabled kèm trạng thái ngắn.
+- Rewarded còn dùng cho Hint và Skip level (không cấp coin). Không dùng cho Undo, Replay hoặc Continue.
 - Người chơi đóng ad sớm hoặc ad lỗi thì không nhận coin và quay lại đúng màn hình trước đó.
 - No-ads entitlement trong tương lai không ẩn Rewarded vì đây là lựa chọn chủ động.
 
 Trạng thái triển khai: `RewardedAdController` (Presentation/Ads) và `RewardLedger` (Infrastructure/Save)
 đã có, đang dùng test ad unit của Google. Nút `WATCH AD +50` nằm trên màn Cosmetics; Win screen chưa có.
-Editor mô phỏng một quảng cáo thành công sau 1 giây vì SDK không chạy trong Editor. Cap 24 giờ dùng
-đồng hồ hệ thống UTC nên người chơi chỉnh giờ máy có thể lách; chấp nhận được cho giá trị 50 coin,
-cần server time nếu sau này coin có giá trị tiền thật.
-
-Reward amount và cap nằm trong versioned local config. Remote config có thể giảm tần suất hoặc
-tắt placement, nhưng không được tăng vượt giới hạn release nếu chưa qua QA.
+Editor mô phỏng một quảng cáo thành công sau 1 giây vì SDK không chạy trong Editor.
+Quy tắc kiếm tiền hiện hành: `Doc/09-Release/monetization.md`.
 
 ### 2.2 Interstitial
 
@@ -117,7 +113,7 @@ transaction ID ổn định.
 
 ```text
 User tap Rewarded
-→ kiểm tra cap + Ready
+→ kiểm tra Ready
 → tạo và lưu adAttemptId trạng thái Pending
 → Show
 → SDK reward callback
@@ -131,7 +127,7 @@ User tap Rewarded
 - `TryCommit` idempotent: callback lặp không cấp hai lần.
 - Nếu reward callback tới trước close callback, thưởng vẫn được save ngay.
 - Nếu save lỗi, transaction giữ PendingGranted và retry; UI không tự cấp lần thứ hai.
-- Ledger giữ tối đa 100 attempt gần nhất và tổng hợp timestamp grant để tính cap 24 giờ.
+- Ledger giữ tối đa 100 attempt gần nhất.
 - Pending attempt chưa có reward callback khi app bị kill không được tự cấp thưởng lúc khởi động.
 
 ## 6. Build configuration và test ads

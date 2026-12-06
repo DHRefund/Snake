@@ -18,12 +18,20 @@ MonoBehaviour:
   sparkle: {fileID: 21300000, guid: 4ca1999ae20d43b397d2ea64f17fa1dd, type: 3}
   glow: {fileID: 21300000, guid: ef602b60663141c8b850d5bbd7a23605, type: 3}
   exitPortal: {fileID: 21300000, guid: ace5010b84e96b64cbcaa6690ff21a84, type: 3}
+  exitVisibleArea: {fileID: 21300000, guid: 842535f7874c41d8b3a0edd8eb780df1, type: 3}
   exitPortalFrame: {fileID: 21300000, guid: f4559111483a6914e89a6bec57c94827, type: 3}
+  exitPortalRays: {fileID: 21300000, guid: 295c50941ba76bb439287606c9b602e8, type: 3}
   teleportBlue: {fileID: 21300000, guid: f6d3e198a88740c4ebe64ddd809c580c, type: 3}
   teleportOrange: {fileID: 21300000, guid: 5a7bee1024b28df46881199e73a68056, type: 3}
   teleportCoreBlue: {fileID: 21300000, guid: 7dcfe2442fd6fff47b43ae1479b5bb78, type: 3}
   teleportCoreOrange: {fileID: 21300000, guid: efb54339eaac11e43a1cac2c0f8015c4, type: 3}
   teleportCorePurple: {fileID: 21300000, guid: e35a5abcd08245b4b61225ed312fa3b1, type: 3}
+  teleportLightBlueBack: {fileID: 21300000, guid: a14c3eeac40c4050ab75abf4f14ffcec, type: 3}
+  teleportLightBlueFront: {fileID: 21300000, guid: f59db3830e41459688d1cebed00eb91d, type: 3}
+  teleportLightOrangeBack: {fileID: 21300000, guid: 1a61b8de2fb549fc81c0ad04ef80b1ae, type: 3}
+  teleportLightOrangeFront: {fileID: 21300000, guid: 924306ec1bc9449297a5533ae91ed6b4, type: 3}
+  teleportLightPurpleBack: {fileID: 21300000, guid: bce3a553eead431098d488019137784d, type: 3}
+  teleportLightPurpleFront: {fileID: 21300000, guid: 4d4e0a989fad46fe8580176d2e0c455f, type: 3}
   spike: {fileID: 21300000, guid: 101c8a824fdd8554aa2eb7c71603e1f5, type: 3}
   toxicAcid: {fileID: 21300000, guid: e2698dbbe4b675d4c878edff270c011b, type: 3}
   spiderWeb: {fileID: 21300000, guid: 2cdee053f28a6b145b735b20933aa55e, type: 3}
@@ -36,5 +44,7 @@ MonoBehaviour:
   doorBarBlue: {fileID: 21300000, guid: be4a8b7b17df1f149a5bdbc8739601cd, type: 3}
   doorBarGreen: {fileID: 21300000, guid: 610021dd68afc2f45849c0ba25b0da69, type: 3}
   doorLock: {fileID: 21300000, guid: 49837dad42b72a14d9c991a9a39c5e25, type: 3}
+  doorLockGreen: {fileID: 21300000, guid: c7dc1768fc0445689e92dc1a98507356, type: 3}
   laserGun: {fileID: 21300000, guid: b117658d5dcad974cb8ef45119d4785e, type: 3}
   laserBeam: {fileID: 21300000, guid: fa41498ba3a6ba64abc2dc34e0be098b, type: 3}
+  laserBeamBody: {fileID: 21300000, guid: 8d6b5b69f6094e9e888364b12b2bdbb0, type: 3}

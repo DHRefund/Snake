@@ -62,3 +62,12 @@ crashlytics-build.properties
 ehthumbs.db
 Thumbs.db
 [Dd]esktop.ini
+
+# Android signing: never commit the upload keystore or its passwords
+*.keystore
+*.jks
+/Keystore/
+
+# Unity crash-recovery copies of scenes
+/Assets/_Recovery/
+/Assets/_Recovery.meta

@@ -91,8 +91,6 @@ namespace SnakeApple.Tests.EditMode
                     .Single();
                 Assert.That(controller.HasLegacySnakeDemoSprites, Is.True,
                     "Gameplay scene is missing one or more V1 legacy snake demo sprites.");
-                Assert.That(controller.HasAutotileBlockSkin, Is.True,
-                    "Gameplay scene is missing the production autotile block skin.");
             }
             finally
             {

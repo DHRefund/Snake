@@ -53,7 +53,7 @@ namespace SnakeApple.Domain.Rules
                 return PuzzleTurnResult.Rejected(current, MoveRejectionReason.SnakeBody);
             }
 
-            var entersPortalPocket = !usedPortal && IsTeleport(current.CellAt(current.Head));
+            var entersPortalPocket = !usedPortal && IsPocketStep(current, current.Head, offset);
             if (IsHardBlock(current, target) && !entersPortalPocket)
             {
                 return PuzzleTurnResult.Rejected(
@@ -66,7 +66,8 @@ namespace SnakeApple.Domain.Rules
             if (next.TryGetMovable(target, out var movable))
             {
                 var destination = target + offset;
-                if (IsTeleport(next.CellAt(destination)))
+                // Only a push towards the pocket goes through; from any other side the movable stays on the tile.
+                if (IsPocketStep(next, destination, offset))
                 {
                     destination = ResolvePairedPortal(next, destination) + offset;
                 }
@@ -125,6 +126,52 @@ namespace SnakeApple.Domain.Rules
             return PuzzleTurnResult.Accepted(next, preGravitySnake, ateApple);
         }
 
+        // Every teleporter pair on the board, in a stable order: authored pairs first, then the rest by board position.
+        public static List<KeyValuePair<GridPos, GridPos>> GetTeleportPairs(PuzzleState state)
+        {
+            var candidates = new List<GridPos>(state.Definition.Teleports);
+            for (var y = 0; y < state.Size.Height; y++)
+            {
+                for (var x = 0; x < state.Size.Width; x++) candidates.Add(new GridPos(x, y));
+            }
+
+            var pairs = new List<KeyValuePair<GridPos, GridPos>>();
+            var paired = new HashSet<GridPos>();
+            foreach (var position in candidates)
+            {
+                if (!IsTeleport(state.CellAt(position)) || paired.Contains(position)) continue;
+                var other = ResolvePairedPortal(state, position);
+                if (other.X < 0 || paired.Contains(other)) continue;
+                paired.Add(position);
+                paired.Add(other);
+                pairs.Add(new KeyValuePair<GridPos, GridPos>(position, other));
+            }
+
+            return pairs;
+        }
+
+        // While the head waits in a pocket: the portal the next command leaves from.
+        public static bool TryGetPocketExit(PuzzleState state, out GridPos exitPortal)
+        {
+            exitPortal = default;
+            if (state.Status != SessionStatus.Playing || state.MutableSnake.Count < 2) return false;
+            var entry = state.MutableSnake[1];
+            if (!TeleportLayout.TryGetPocketDirection(state.CellAt(entry), out var pocket) || state.Head != entry + pocket)
+            {
+                return false;
+            }
+
+            exitPortal = ResolvePairedPortal(state, entry);
+            return exitPortal.X >= 0;
+        }
+
+        // True when moving from 'from' by 'offset' goes from a teleporter tile into its pocket.
+        public static bool IsPocketStep(PuzzleState state, GridPos from, GridPos offset)
+        {
+            return state.Size.Contains(from) &&
+                   TeleportLayout.TryGetPocketDirection(state.CellAt(from), out var pocket) && pocket == offset;
+        }
+
         private static GridPos ResolvePortalTarget(
             PuzzleState state,
             GridPos direction,
@@ -138,7 +185,8 @@ namespace SnakeApple.Domain.Rules
             // A teleport has a one-cell hidden pocket behind its visible tile. Once
             // the head is in that pocket, the next command chooses the exit direction;
             // it does not have to repeat the direction used to enter the pocket.
-            if (!IsTeleport(entryValue) || state.Head.ManhattanDistance(entry) != 1)
+            // Walking across the tile to any other neighbour is an ordinary step.
+            if (!TeleportLayout.TryGetPocketDirection(entryValue, out var pocket) || state.Head != entry + pocket)
             {
                 return defaultTarget;
             }
@@ -302,6 +350,10 @@ namespace SnakeApple.Domain.Rules
                 if (shouldOpen)
                 {
                     state.MutableDoors[door] = false;
+                    if (state.TryGetDoorCompanion(door, out var companion) && state.MutableDoors.ContainsKey(companion))
+                    {
+                        state.MutableDoors[companion] = false;
+                    }
                 }
             }
 
@@ -325,6 +377,19 @@ namespace SnakeApple.Domain.Rules
 
             state.MutablePressedButtons.Clear();
             state.MutablePressedButtons.UnionWith(nowPressed);
+        }
+
+        // Blowing up either cell of a two-cell door destroys the whole door.
+        private static void OpenLinkedDoorCells(PuzzleState state, GridPos position)
+        {
+            for (var index = 0; index < state.Definition.Doors.Count; index++)
+            {
+                var door = state.Definition.Doors[index];
+                if (!state.TryGetDoorCompanion(door, out var companion)) continue;
+                if (door != position && companion != position) continue;
+                if (state.MutableDoors.ContainsKey(door)) state.MutableDoors[door] = false;
+                if (state.MutableDoors.ContainsKey(companion)) state.MutableDoors[companion] = false;
+            }
         }
 
         private static void TogglePlatforms(PuzzleState state)
@@ -406,6 +471,62 @@ namespace SnakeApple.Domain.Rules
             }
         }
 
+        // Every laser emitter on the board with the cells its beam currently covers (same ray as TraceLasers).
+        public static List<LaserBeamPath> GetLaserBeams(PuzzleState state)
+        {
+            var beams = new List<LaserBeamPath>();
+            for (var y = 0; y < state.Size.Height; y++)
+            {
+                for (var x = 0; x < state.Size.Width; x++)
+                {
+                    var emitter = new GridPos(x, y);
+                    var value = state.CellAt(emitter);
+                    var direction = value == 'q' ? Up : value == 'r' ? Down : value == 's' ? Right :
+                        value == 't' ? Left : new GridPos(0, 0);
+                    if (direction == new GridPos(0, 0)) continue;
+                    if (state.MutableMovables.ContainsKey(emitter))
+                    {
+                        beams.Add(new LaserBeamPath(emitter, direction, false, 0, LaserHit.None, emitter));
+                        continue;
+                    }
+
+                    var free = 0;
+                    var hit = LaserHit.None;
+                    var hitCell = emitter;
+                    var ray = emitter + direction;
+                    while (state.Size.Contains(ray))
+                    {
+                        if (IsLaserBlock(state, ray))
+                        {
+                            hit = LaserHit.Block;
+                            break;
+                        }
+
+                        if (state.TryGetMovable(ray, out _))
+                        {
+                            hit = LaserHit.Movable;
+                            hitCell = ray;
+                            break;
+                        }
+
+                        if (state.MutableSnake.Contains(ray))
+                        {
+                            hit = LaserHit.Snake;
+                            hitCell = ray;
+                            break;
+                        }
+
+                        free++;
+                        ray += direction;
+                    }
+
+                    beams.Add(new LaserBeamPath(emitter, direction, true, free, hit, hitCell));
+                }
+            }
+
+            return beams;
+        }
+
         private static void TraceLasers(PuzzleState state, Queue<GridPos> bombQueue)
         {
             for (var y = 0; y < state.Size.Height; y++)
@@ -465,6 +586,7 @@ namespace SnakeApple.Domain.Rules
                         {
                             state.MutableDoors[position] = false;
                             state.SetCell(position, '0');
+                            OpenLinkedDoorCells(state, position);
                         }
                         continue;
                     }
@@ -548,7 +670,7 @@ namespace SnakeApple.Domain.Rules
 
         private static bool IsTeleport(char value)
         {
-            return "cdefCDEF".IndexOf(value) >= 0;
+            return TeleportLayout.IsTeleport(value);
         }
 
         private static bool IsGravitySupportCell(char value)

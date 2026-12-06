@@ -73,10 +73,12 @@ Entity do người chơi điều khiển, vừa là nhân vật vừa là hình 
 
 - Luôn có pair/order và orientation.
 - Hỗ trợ ít nhất hai cặp trong cùng level.
-- Phải biểu diễn rõ cặp bằng màu/ký hiệu, không chỉ màu cho accessibility.
+- Phải biểu diễn rõ cặp bằng màu/ký hiệu, không chỉ màu cho accessibility
+  (đã có: mỗi cặp một màu và một hình chấm / tam giác / thoi).
 - Head đi qua pocket ẩn; thân đi theo nên có thể bắc qua hai đầu portal.
 - Command sau khi vào pocket quyết định hướng ra; destination invalid làm command bị từ chối nguyên tử.
 - Rock/bomb bị push qua portal giữ hướng push; slide bar không teleport.
+- Hiển thị cổng (ô hút, hướng, gradient khi rắn đi vào): xem `02-Architecture/06-gameplay-objects-and-skins.md`, mục 6.
 
 ## 9. Pressure button
 
@@ -92,6 +94,11 @@ Entity do người chơi điều khiển, vừa là nhân vật vừa là hình 
 - Quan hệ button–door dùng ID, không phụ thuộc vị trí trong list.
 - Khi button liên kết được nhấn, cửa latch Open. Explosion có thể phá cửa và làm
   nó passable vĩnh viễn trong session.
+- Cửa V1 là thanh chắn dài **2 ô** gắn vào tường bằng một chốt: ô cửa trong dữ liệu là ô
+  chốt, ô thứ hai (kế bên, theo hướng thanh) đóng và mở cùng cửa. Ký tự `m` là cửa treo
+  xuống từ tường phía trên, `o` là cửa đưa sang phải từ tường bên trái (`l`, `n` là hướng
+  ngược lại). Cả 31 cửa của 367 level V1 đều dài đúng 2 ô.
+- Nổ phá một trong hai ô thì phá cả cửa.
 
 ## 11. Laser
 

@@ -1,0 +1,21 @@
+{
+  "name": "Game.Purchasing",
+  "rootNamespace": "SnakeApple.Integrations",
+  "references": [
+    "Game.Infrastructure",
+    "Game.Presentation",
+    "Unity.Purchasing",
+    "Unity.Services.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": ["SNAKE_IAP"],
+  "versionDefines": [
+    { "name": "com.unity.purchasing", "expression": "5.0.0", "define": "SNAKE_IAP" }
+  ],
+  "noEngineReferences": false
+}

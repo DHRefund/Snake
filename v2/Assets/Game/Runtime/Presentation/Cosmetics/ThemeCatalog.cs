@@ -18,10 +18,17 @@ namespace SnakeApple.Presentation.Cosmetics
             public string id;
             public string displayName;
             [Min(0)] public int price;
-            public AutotileBlockSkin skin;
-            public Sprite preview;
+            // A Resources path, not an object reference: a skin holds 48 sprites, so only the one being played is
+            // loaded. Leaving gameplay (a single-mode scene load) releases it again.
+            public string skinResource;
+            public Sprite preview; // small standalone thumbnail, never a sprite from the skin itself
 
-            public bool IsAvailable => skin != null && skin.IsConfigured;
+            public bool IsAvailable => !string.IsNullOrEmpty(skinResource);
+
+            public AutotileBlockSkin LoadSkin()
+            {
+                return IsAvailable ? Resources.Load<AutotileBlockSkin>(skinResource) : null;
+            }
         }
 
         [Serializable]
@@ -30,9 +37,17 @@ namespace SnakeApple.Presentation.Cosmetics
             public string id;
             public string displayName;
             [Min(0)] public int price;
-            public Sprite art;
+            public string artResource; // Resources path of the BackdropArt, so only the selected painting is loaded
+            public Sprite preview;     // small standalone thumbnail for the shop
+            public AudioClip music;    // gameplay track played on this backdrop; empty = the SoundBank default
 
-            public bool IsAvailable => art != null;
+            public bool IsAvailable => !string.IsNullOrEmpty(artResource);
+
+            public Sprite LoadArt()
+            {
+                var holder = IsAvailable ? Resources.Load<BackdropArt>(artResource) : null;
+                return holder != null ? holder.sprite : null;
+            }
         }
 
         [SerializeField] private List<BlockTheme> blockThemes = new List<BlockTheme>();

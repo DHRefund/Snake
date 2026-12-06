@@ -16,6 +16,7 @@ namespace SnakeApple.Presentation.UI
         [SerializeField] private Text stateLabel;
 
         private Toggle toggle;
+        private bool shownState;
 
         public void Configure(Image backgroundImage, Sprite on, Sprite off,
             Image iconImage, Sprite iconOnSprite, Sprite iconOffSprite, Text label)
@@ -44,9 +45,16 @@ namespace SnakeApple.Presentation.UI
         // The screen sets the saved value without notifying, so also refresh on the first frame.
         private void Start() => Refresh();
 
+        // SetIsOnWithoutNotify (used to sync two toggles bound to the same setting) fires no event: catch it here.
+        private void LateUpdate()
+        {
+            if (toggle != null && toggle.isOn != shownState) Refresh();
+        }
+
         private void Refresh()
         {
             var isOn = toggle.isOn;
+            shownState = isOn;
             if (background != null)
             {
                 var sprite = isOn ? onSprite : offSprite;

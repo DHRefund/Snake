@@ -128,5 +128,7 @@ MonoBehaviour:
     volume: 0.8
     pitchJitter: 0
     cooldown: 0.2
-  menuMusic: {fileID: 8300000, guid: 1be3dee7d9da32244818ecc1367bbdbe, type: 3}
+  menuMusic: {fileID: 8300000, guid: 2bce355d0a4a4468979d28fb4cee0450, type: 3}
+  gameplayMusic: {fileID: 8300000, guid: b9990798fb3941f68b96abffd2b67e79, type: 3}
+  gameplayNightMusic: {fileID: 8300000, guid: 704f64605ae045d78f6638cff480dc93, type: 3}
   musicVolume: 0.4

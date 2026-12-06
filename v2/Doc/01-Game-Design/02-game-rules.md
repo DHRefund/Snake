@@ -127,15 +127,21 @@ State `Lost` phải chứa `DeathReason` và cell gây chết để presentation
 ## 9. Teleport
 
 - Teleporter ghép cặp theo thứ tự pair đã author; ký tự/nhóm phải tương thích.
-- Head đi vào một pocket ẩn một cell phía sau mặt portal. Thân tiếp tục đi theo
-  head, vì vậy rắn có thể tạm thời bắc qua hai đầu portal.
+- Ký tự cổng xác định phía của pocket: `c` trên, `d` dưới, `e` trái, `f` phải
+  (chữ hoa tương tự).
+- Head đi vào một pocket ẩn một cell phía sau mặt portal, chỉ khi bước từ ô cổng
+  theo đúng hướng pocket. Thân tiếp tục đi theo head, vì vậy rắn có thể tạm thời
+  bắc qua hai đầu portal.
+- Tường, cửa hoặc slide bar ở phía khác của ô cổng vẫn chặn như bình thường. Đi
+  ngang qua ô cổng sang một ô khác không dịch chuyển.
 - Khi head đang ở pocket, command kế tiếp chọn hướng đi ra tại portal cặp; không
   bắt buộc lặp lại hướng đã dùng để vào.
 - Nếu cell ra theo hướng command bị chặn hoặc ngoài board, command bị từ chối nguyên tử.
 - Portal không tự loop trong cùng command. Sau khi ra, pipeline tiếp tục trigger,
   gravity và hazard bình thường.
-- Khi push rock/bomb vào portal, vật xuất hiện ở phía ngoài portal cặp theo cùng
-  hướng push. Slide bar không teleport.
+- Khi push rock/bomb vào portal theo đúng hướng pocket của nó, vật xuất hiện ở
+  phía ngoài portal cặp theo cùng hướng push. Push từ hướng khác thì vật nằm lại
+  trên ô cổng. Slide bar không teleport.
 
 ## 10. Trigger và cửa
 

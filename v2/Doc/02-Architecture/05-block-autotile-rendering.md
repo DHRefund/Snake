@@ -147,6 +147,15 @@ Undo, restart, replay và load lại level phải cho ra cùng một bề mặt 
 - Chỉ chuyển sang mesh batching hoặc Tilemap Renderer khi profiling chứng minh số cell hiện tại
   là bottleneck.
 
+### 6.1. Nạp skin và đóng gói (đã áp dụng)
+
+- `ThemeCatalog` chỉ lưu **đường dẫn Resources** của skin (`skinResource`) và một ảnh xem trước nhỏ. Không tham chiếu
+  trực tiếp skin, và scene không giữ sẵn skin nào: chỉ theme đang chơi nằm trong bộ nhớ.
+- `ThemeCatalogBuilder` tự tạo cho mỗi theme một atlas `Content/SpriteAtlases/Blocks/block_<id>.spriteatlasv2`
+  (không xoay, không tight packing, padding 4, tối đa 4096) và ảnh xem trước trong `Content/Sprites/Blocks/Previews`.
+- Ảnh gạch dùng canvas `336 x 340` (chia hết cho 4), pivot ở tâm mặt trước.
+- `ThemeCatalogTests` giữ các quy tắc trên.
+
 ## 7. Validation bắt buộc
 
 Trước khi một skin được chấp nhận:

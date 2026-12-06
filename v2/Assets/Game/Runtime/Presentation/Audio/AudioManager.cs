@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using SnakeApple.Infrastructure.Save;
+using SnakeApple.Presentation.Cosmetics;
+using SnakeApple.Presentation.Navigation;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -21,7 +23,11 @@ namespace SnakeApple.Presentation.Audio
         private readonly Dictionary<SfxCue, float> lastPlayed = new Dictionary<SfxCue, float>();
         private readonly HashSet<int> hookedWidgets = new HashSet<int>();
         private AudioSource[] voices;
-        private AudioSource musicSource;
+        private AudioSource musicSource;      // currently audible track
+        private AudioSource musicFadeSource;   // incoming track during a crossfade
+        private AudioClip desiredMusic;
+        private float fadeElapsed = -1f;
+        private const float MusicFade = 0.8f;
         private SoundBank bank;
         private int nextVoice;
 
@@ -72,7 +78,10 @@ namespace SnakeApple.Presentation.Audio
             musicSource = gameObject.AddComponent<AudioSource>();
             musicSource.playOnAwake = false;
             musicSource.loop = true;
-            musicSource.clip = bank.MenuMusic;
+            musicFadeSource = gameObject.AddComponent<AudioSource>();
+            musicFadeSource.playOnAwake = false;
+            musicFadeSource.loop = true;
+            desiredMusic = ResolveMusic(SceneManager.GetActiveScene().name);
 
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
@@ -85,22 +94,77 @@ namespace SnakeApple.Presentation.Audio
 
         private void Update()
         {
-            if (musicSource == null || musicSource.clip == null) return;
+            if (bank == null || musicSource == null) return;
             var want = LocalProfileStore.Music;
-            if (want && !musicSource.isPlaying)
+            var volume = bank.MusicVolume;
+
+            if (!want)
             {
-                musicSource.volume = bank.MusicVolume;
-                musicSource.Play();
+                if (musicSource.isPlaying) musicSource.Pause();
+                if (musicFadeSource.isPlaying) musicFadeSource.Pause();
+                return;
             }
-            else if (!want && musicSource.isPlaying)
+
+            // Start a crossfade when the wanted track differs from the audible one.
+            if (desiredMusic != null && fadeElapsed < 0f && musicSource.clip != desiredMusic)
             {
-                musicSource.Pause();
+                if (musicSource.clip == null)
+                {
+                    musicSource.clip = desiredMusic;
+                    musicSource.volume = volume;
+                    musicSource.Play();
+                }
+                else
+                {
+                    musicFadeSource.clip = desiredMusic;
+                    musicFadeSource.volume = 0f;
+                    musicFadeSource.Play();
+                    fadeElapsed = 0f;
+                }
+            }
+
+            if (fadeElapsed >= 0f)
+            {
+                fadeElapsed += Time.unscaledDeltaTime;
+                var t = Mathf.Clamp01(fadeElapsed / MusicFade);
+                musicSource.volume = volume * (1f - t);
+                musicFadeSource.volume = volume * t;
+                if (t >= 1f)
+                {
+                    musicSource.Stop();
+                    (musicSource, musicFadeSource) = (musicFadeSource, musicSource);
+                    musicFadeSource.clip = null;
+                    fadeElapsed = -1f;
+                }
+                return;
+            }
+
+            if (musicSource.clip != null)
+            {
+                musicSource.volume = volume;
+                if (!musicSource.isPlaying) musicSource.UnPause();
+                if (!musicSource.isPlaying) musicSource.Play();
             }
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             HookWidgets();
+            desiredMusic = ResolveMusic(scene.name);
+        }
+
+        // Menu screens share one track so it keeps playing across them; in gameplay the selected backdrop brings its own.
+        private AudioClip ResolveMusic(string sceneName)
+        {
+            if (bank == null) return null;
+            if (sceneName != ScreenNames.Gameplay) return bank.MenuMusic;
+
+            var themes = ThemeCatalog.Load();
+            var selected = LocalProfileStore.SelectedBackground;
+            var background = themes != null && LocalProfileStore.IsBackgroundUnlocked(selected)
+                ? themes.FindBackground(selected)
+                : themes != null ? themes.FindBackground(0) : null;
+            return background != null && background.music != null ? background.music : bank.GameplayMusic;
         }
 
         private void HookWidgets()

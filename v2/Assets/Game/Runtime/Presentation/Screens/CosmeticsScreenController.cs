@@ -23,17 +23,17 @@ namespace SnakeApple.Presentation.Screens
         private struct Item
         {
             public int Index;
+            public string Id; // snake skins only: the id the save stores
             public string Name;
             public Sprite Preview;
             public int Price;
         }
 
-        private const int SlotCount = 12;
+        private const int SlotCount = 15; // cells Skin_00..Skin_14 in a scrolling grid
         private readonly List<Item> items = new List<Item>();
         private Text coinText;
         private Text statusText;
         private Button watchAdButton;
-        private Text watchAdLabel;
         private Button tabSnakes;
         private Button tabBlocks;
         private Button tabBackdrops;
@@ -69,8 +69,13 @@ namespace SnakeApple.Presentation.Screens
             tabBlocks.onClick.AddListener(() => SwitchTab(Tab.Blocks));
             tabBackdrops.onClick.AddListener(() => SwitchTab(Tab.Backdrops));
 
+            // "WATCH AD +50" is baked into the button art (same as the win popup), so its label stays hidden.
             watchAdButton = UiLookup.Find<Button>(transform, "WatchAdButton");
-            watchAdLabel = watchAdButton.GetComponentInChildren<Text>();
+            var watchAdLabel = watchAdButton.GetComponentInChildren<Text>();
+            if (watchAdLabel != null) watchAdLabel.enabled = false;
+            // The scene still has the old "next ad in ..." label; there is no limit any more.
+            var cooldown = UiLookup.FindOptional<Text>(transform, "WatchAdCooldownText");
+            if (cooldown != null) cooldown.gameObject.SetActive(false);
             watchAdButton.onClick.AddListener(WatchAd);
             rewardedAd = GetComponent<RewardedAdController>();
             if (rewardedAd == null) rewardedAd = gameObject.AddComponent<RewardedAdController>();
@@ -102,12 +107,6 @@ namespace SnakeApple.Presentation.Screens
         private void WatchAd()
         {
             if (adInProgress) return;
-            if (RewardLedger.RemainingGrants(RewardLedger.NowUnix) <= 0)
-            {
-                statusText.text = "You have watched all of today's ads. Come back later!";
-                return;
-            }
-
             adInProgress = rewardedAd.TryShow(committed =>
             {
                 adInProgress = false;
@@ -121,17 +120,6 @@ namespace SnakeApple.Presentation.Screens
 
         private void RefreshAdButton()
         {
-            var now = RewardLedger.NowUnix;
-            var remaining = RewardLedger.RemainingGrants(now);
-            if (remaining <= 0)
-            {
-                var seconds = RewardLedger.SecondsUntilNextGrant(now);
-                watchAdLabel.text = $"BACK IN {seconds / 3600}h {seconds % 3600 / 60:00}m";
-                watchAdButton.interactable = false;
-                return;
-            }
-
-            watchAdLabel.text = adInProgress ? "WATCHING..." : $"WATCH AD  +{RewardLedger.RewardCoins}";
             watchAdButton.interactable = !adInProgress && rewardedAd.IsReady;
         }
 
@@ -139,7 +127,7 @@ namespace SnakeApple.Presentation.Screens
         {
             if (slot < 0 || slot >= items.Count) return;
             var item = items[slot];
-            if (!IsUnlocked(item.Index))
+            if (!IsUnlocked(item))
             {
                 if (LocalProfileStore.Coins < item.Price)
                 {
@@ -148,7 +136,7 @@ namespace SnakeApple.Presentation.Screens
                 }
 
                 LocalProfileStore.Coins -= item.Price;
-                Unlock(item.Index);
+                Unlock(item);
                 statusText.text = $"{item.Name} unlocked!";
             }
             else
@@ -156,36 +144,43 @@ namespace SnakeApple.Presentation.Screens
                 statusText.text = $"{item.Name} selected.";
             }
 
-            Select(item.Index);
+            Select(item);
             Refresh();
         }
 
-        private bool IsUnlocked(int index)
+        private bool IsUnlocked(Item item)
         {
-            return tab == Tab.Snakes ? LocalProfileStore.IsSkinUnlocked(index)
-                : tab == Tab.Blocks ? LocalProfileStore.IsBlockThemeUnlocked(index)
-                : LocalProfileStore.IsBackgroundUnlocked(index);
+            return tab == Tab.Snakes ? snakeCatalog != null && snakeCatalog.IsOwned(snakeCatalog.FindById(item.Id))
+                : tab == Tab.Blocks ? LocalProfileStore.IsBlockThemeUnlocked(item.Index)
+                : LocalProfileStore.IsBackgroundUnlocked(item.Index);
         }
 
-        private void Unlock(int index)
+        private void Unlock(Item item)
         {
-            if (tab == Tab.Snakes) LocalProfileStore.UnlockSkin(index);
-            else if (tab == Tab.Blocks) LocalProfileStore.UnlockBlockTheme(index);
-            else LocalProfileStore.UnlockBackground(index);
+            if (tab == Tab.Snakes) LocalProfileStore.UnlockSkin(item.Id);
+            else if (tab == Tab.Blocks) LocalProfileStore.UnlockBlockTheme(item.Index);
+            else LocalProfileStore.UnlockBackground(item.Index);
         }
 
-        private void Select(int index)
+        private void Select(Item item)
         {
-            if (tab == Tab.Snakes) LocalProfileStore.SelectedSkin = index;
-            else if (tab == Tab.Blocks) LocalProfileStore.SelectedBlockTheme = index;
-            else LocalProfileStore.SelectedBackground = index;
+            if (tab == Tab.Snakes) LocalProfileStore.SelectedSkinId = item.Id;
+            else if (tab == Tab.Blocks) LocalProfileStore.SelectedBlockTheme = item.Index;
+            else LocalProfileStore.SelectedBackground = item.Index;
         }
 
+        // Index (in the current tab's catalog) of what the player is using now.
         private int SelectedIndex()
         {
-            return tab == Tab.Snakes ? LocalProfileStore.SelectedSkin
-                : tab == Tab.Blocks ? LocalProfileStore.SelectedBlockTheme
-                : LocalProfileStore.SelectedBackground;
+            if (tab == Tab.Snakes)
+            {
+                if (snakeCatalog == null) return -1;
+                // An unknown saved id shows the skin that is actually drawn: the default one.
+                var index = snakeCatalog.IndexOf(LocalProfileStore.SelectedSkinId);
+                return index >= 0 ? index : snakeCatalog.IndexOf(LocalProfileStore.DefaultSkinId);
+            }
+
+            return tab == Tab.Blocks ? LocalProfileStore.SelectedBlockTheme : LocalProfileStore.SelectedBackground;
         }
 
         private void CollectItems()
@@ -196,7 +191,8 @@ namespace SnakeApple.Presentation.Screens
                 for (var index = 0; index < snakeCatalog.Count; index++)
                 {
                     var entry = snakeCatalog.Find(index);
-                    items.Add(new Item { Index = index, Name = entry.displayName, Preview = entry.preview, Price = entry.price });
+                    if (entry == null || string.IsNullOrEmpty(entry.id)) continue;
+                    items.Add(new Item { Index = index, Id = entry.id, Name = entry.displayName, Preview = entry.preview, Price = entry.price });
                 }
             }
             else if (tab == Tab.Blocks && themeCatalog != null)
@@ -214,7 +210,7 @@ namespace SnakeApple.Presentation.Screens
                 {
                     var entry = themeCatalog.FindBackground(index);
                     if (!entry.IsAvailable) continue;
-                    items.Add(new Item { Index = index, Name = entry.displayName, Preview = entry.art, Price = entry.price });
+                    items.Add(new Item { Index = index, Name = entry.displayName, Preview = entry.preview, Price = entry.price });
                 }
             }
         }
@@ -234,7 +230,7 @@ namespace SnakeApple.Presentation.Screens
 
                 var item = items[slot];
                 var state = selected == item.Index ? SkinCellState.Selected
-                    : IsUnlocked(item.Index) ? SkinCellState.Owned
+                    : IsUnlocked(item) ? SkinCellState.Owned
                     : SkinCellState.Locked;
                 var view = button.GetComponent<SkinCellView>();
                 if (view != null) view.Apply(item.Name, item.Preview, state, item.Price);
@@ -250,6 +246,13 @@ namespace SnakeApple.Presentation.Screens
 
         private static void SetTabTint(Button button, bool selected)
         {
+            var visual = button.GetComponent<TabVisual>();
+            if (visual != null)
+            {
+                visual.Apply(selected, true);
+                return;
+            }
+
             var tint = selected ? Color.white : new Color(0.62f, 0.62f, 0.62f, 1f);
             var colors = button.colors;
             colors.normalColor = tint;
